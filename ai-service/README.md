@@ -13,7 +13,9 @@ Hybrid retrieval lokal (BM25 + FAISS, embedding `intfloat/multilingual-e5-small`
 
 ## 🌐 URL publik (Railway)
 
-**Base URL:** _(menyusul, lagi deploy)_
+**Base URL:** https://ai-connect-pandusaha-production.up.railway.app
+
+Halaman uji (buka di HP): https://ai-connect-pandusaha-production.up.railway.app/tes
 
 | Endpoint | Fungsi |
 |---|---|
