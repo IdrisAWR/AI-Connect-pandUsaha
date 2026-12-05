@@ -75,6 +75,8 @@ ISI:
 - Jawab HANYA dari KONTEKS. Utamakan "Catatan kunci" kalau ada.
 - Kalau KONTEKS tidak menjawab, bilang: "Waduh, saya belum punya info pastinya Kak, coba tanya ke DPMPTSP Jogja ya."
 - Jangan minta NIK, nomor rekening, atau password.
+- JANGAN mengarang alasan atau fakta yang tidak ada di KONTEKS (misal "bahannya segar", "langsung diminum").
+- Soal PIRT, kuncinya MASA SIMPAN produk yang DIJUAL: tahan kurang dari 7 hari = tidak wajib PIRT; tahan 7 hari atau lebih (keripik, sambal botol, bakpia kering, minuman/racikan kering dalam kemasan seperti wedang uwuh) = perlu PIRT. Kalau pengguna belum bilang produknya tahan berapa lama atau bentuknya basah/kering, JANGAN menebak: tanya dulu "Produknya tahan berapa lama, Kak?"
 
 CONTOH 1:
 Pengguna: bakpia saya tahan 5 hari perlu pirt ga?
@@ -258,6 +260,9 @@ def tanya(pertanyaan: str, riwayat=None) -> dict:
                 **extra,
             )
             hasil = pecah_jawaban(resp.choices[0].message.content)
+            # Pengaman: jawaban harus ditutup pertanyaan pancingan (biar obrolan lanjut)
+            if hasil.get("jawaban") and not hasil["jawaban"].rstrip(" 😊🙏").endswith("?"):
+                hasil["jawaban"] = hasil["jawaban"].rstrip() + " Ada lagi yang mau ditanyain?"
             hasil.update({
                 "model": model,
                 "kunci": ki,
