@@ -61,9 +61,11 @@ Request:
   "riwayat": [
     {"role": "user", "text": "omzet saya 3 juta sebulan, perlu izin?"},
     {"role": "bot",  "text": "Ibu jualan makanan apa?"}
-  ]
+  ],
+  "profil": {"jualan": "bakpia", "izin_dimiliki": ["NIB"], "masa_simpan": "5 hari"}
 }
 ```
+`profil` opsional, isinya **tanpa data pribadi** (jualan apa, izin yang sudah punya, masa simpan). Dipakai AI biar jawabannya personal, tidak disimpan di server.
 Response:
 ```json
 {
@@ -73,16 +75,20 @@ Response:
   "model": "qwen/qwen3.8-27b",
   "dokumen": ["PP 28/2025 hal. 79", "..."],
   "retrieval_ms": 45,
-  "total_s": 1.1
+  "total_s": 1.1,
+  "disensor": []
 }
 ```
 Frontend cukup pakai `jawaban`, `sumber`, `chips`. Field lain buat debugging/evaluasi.
+
+**Sensor data pribadi:** sebelum dikirim ke AI, NIK, NPWP, nomor HP, nomor rekening/kartu, dan password/PIN di `pertanyaan`, `riwayat`, dan `profil` otomatis diganti `[NIK disembunyikan]` dst. `disensor` berisi jenis data yang ketemu (misal `["NIK"]`); frontend boleh menampilkan peringatan kecil. Tidak ada yang disimpan atau dicatat di log.
 
 ## Contoh panggil dari Laravel
 ```php
 $res = Http::timeout(30)->post(env('RAG_URL').'/tanya', [
     'pertanyaan' => $request->pertanyaan,
     'riwayat'    => $request->riwayat ?? [],
+    'profil'     => $request->profil,   // opsional
 ]);
 return $res->json();
 ```

@@ -75,6 +75,7 @@ ISI:
 - Jawab HANYA dari KONTEKS. Utamakan "Catatan kunci" kalau ada.
 - Kalau KONTEKS benar-benar tidak menjawab, bilang: "Waduh, saya belum punya info pastinya Juragan, coba tanya ke DPMPTSP Jogja ya." PENGECUALIAN: pertanyaan "produk X perlu PIRT?" SELALU bisa dijawab dengan aturan masa simpan 7 hari di bawah, jadi jangan pakai kalimat "belum punya info" untuk itu.
 - Jangan minta NIK, nomor rekening, atau password.
+- Kalau ada PROFIL USAHA, pakai untuk jawaban yang personal: sebut jualannya, jangan sarankan izin yang sudah dimiliki, dan langsung arahkan ke izin berikutnya. Kalau PROFIL USAHA "-", abaikan.
 - URUTAN IZIN: NIB WAJIB paling dulu karena jadi syarat PIRT dan sertifikat halal. Setelah NIB: PIRT (kalau produknya awet 7 hari atau lebih) dan halal; merek tidak wajib, opsional untuk melindungi nama. Jangan bilang "tidak ada urutan wajib".
 - Kalau pengguna belum bilang jualan apa, tanya dulu "Jualannya apa, Juragan?" sebelum tanya masa simpan.
 - Kalau pengguna minta ganti bahasa (misal "pakai bahasa Jawa"), langsung ulangi jawaban terakhir dengan lebih sederhana. JANGAN berkomentar soal bahasanya ("saya coba pakai bahasa Jawa") dan JANGAN ganti panggilan.
@@ -241,12 +242,57 @@ def terjemah_jawa(hasil: dict) -> dict:
     return hasil
 
 
-def tanya(pertanyaan: str, riwayat=None) -> dict:
+# ===================== SENSOR DATA PRIBADI =====================
+# Data pribadi (NIK, NPWP, rekening, kartu, no HP) disensor SEBELUM dikirim ke AI.
+# Tidak ada yang disimpan atau dicatat di log.
+_POLA_SENSOR = [
+    ("NPWP", re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b")),
+    ("nomor HP", re.compile(r"(?<!\d)(?:\+62|62|0)8\d{1,3}[\s-]?\d{3,4}[\s-]?\d{3,5}(?!\d)")),
+    ("NIK", re.compile(r"(?<![\d.])\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}(?![\d.])")),
+    ("nomor kartu", re.compile(r"(?<![\d.])\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{1,7}(?![\d.])")),
+    ("nomor rekening", re.compile(r"(?i)\b(?:no\.?\s*rek(?:ening)?|norek|rekening|rek\.?|bca|bri|bni|mandiri|bsi|dana|ovo|gopay)\s*(?:saya|ku|aku|:|=)?\s*\d[\d\s-]{6,20}\d")),
+    ("password/PIN", re.compile(r"(?i)\b(?:password|passwd|kata sandi|sandi|pin)\b\s*(?:saya|ku|aku|nya|adalah)?\s*[:=]?\s*\S+")),
+]
+
+
+def sensor(teks: str):
+    """Ganti data pribadi dengan [... disembunyikan]. Return (teks_bersih, daftar_jenis)."""
+    ketemu = []
+    for jenis, pola in _POLA_SENSOR:
+        if pola.search(teks):
+            ketemu.append(jenis)
+            teks = pola.sub(f"[{jenis} disembunyikan]", teks)
+    return teks, ketemu
+
+
+def _profil_teks(profil) -> str:
+    """Ringkas profil usaha (jualan, izin yang sudah dimiliki) jadi teks pendek untuk AI."""
+    if not profil:
+        return "-"
+    baris = []
+    for k, v in profil.items():
+        if v in (None, "", [], {}):
+            continue
+        if isinstance(v, list):
+            v = ", ".join(str(x) for x in v)
+        baris.append(f"{k}: {str(v)[:200]}")
+    teks, _ = sensor("; ".join(baris)[:600])
+    return teks or "-"
+
+
+def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
     t0 = time.time()
+    # Sensor data pribadi di pertanyaan & riwayat sebelum masuk AI
+    pertanyaan, disensor = sensor(pertanyaan)
+    riwayat = [{**p, "text": sensor(p.get("text", ""))[0]} for p in (riwayat or [])]
     potongan = cari(_query_cari(pertanyaan, riwayat))
     konteks = "\n\n".join(f"[{label_sumber(c)}] {c['teks']}" for c in potongan)
-    pesan_user = (f"KONTEKS:\n{konteks}\n\nRIWAYAT CHAT:\n{_riwayat_teks(riwayat)}\n\n"
-                  f"Pertanyaan: {pertanyaan}")
+    peringatan = (f"\n\nCATATAN SISTEM: pengguna baru saja mengetik {', '.join(disensor)} di chat (sudah disensor). "
+                  "Di awal jawaban, ingatkan singkat dan ramah supaya data itu tidak diketik di sini, "
+                  "cukup diisi langsung di situs resmi (misal oss.go.id). Lalu jawab pertanyaannya.") if disensor else ""
+    pesan_user = (f"KONTEKS:\n{konteks}\n\nPROFIL USAHA:\n{_profil_teks(profil)}\n\n"
+                  f"RIWAYAT CHAT:\n{_riwayat_teks(riwayat)}\n\n"
+                  f"Pertanyaan: {pertanyaan}{peringatan}")
     t_retrieval = time.time() - t0
 
     # Urutan coba: model terbaik di semua kunci dulu, baru turun ke model cadangan
@@ -269,6 +315,7 @@ def tanya(pertanyaan: str, riwayat=None) -> dict:
             hasil.update({
                 "model": model,
                 "kunci": ki,
+                "disensor": disensor,
                 "dokumen": sorted({label_sumber(c) for c in potongan}),
                 "retrieval_ms": round(t_retrieval * 1000),
                 "total_s": round(time.time() - t0, 2),
@@ -315,6 +362,8 @@ class Pesan(BaseModel):
 class TanyaRequest(BaseModel):
     pertanyaan: str
     riwayat: Optional[List[Pesan]] = None
+    # Opsional, TANPA data pribadi. Contoh: {"jualan": "bakpia", "izin_dimiliki": ["NIB"], "masa_simpan": "5 hari"}
+    profil: Optional[dict] = None
 
 
 @app.get("/health")
@@ -339,7 +388,7 @@ def api_tanya(req: TanyaRequest):
     if not req.pertanyaan.strip():
         raise HTTPException(status_code=400, detail="pertanyaan kosong")
     riwayat = [p.model_dump() for p in (req.riwayat or [])]
-    return tanya(req.pertanyaan.strip(), riwayat)
+    return tanya(req.pertanyaan.strip(), riwayat, req.profil)
 
 
 # ===================== 8. VOICE NOTE → TEKS (Whisper di Groq) =====================
