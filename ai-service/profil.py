@@ -293,6 +293,13 @@ def teks_rekomendasi(p, b, omzet_setahun, rp):
 
 
 # ===================== ALUR =====================
+# Pemicu pasti (tanpa AI): minta rekomendasi izin / cerita usaha
+_MINTA_SARAN = re.compile(
+    r"(?i)(izin|ijin|perizinan|perijinan)\s*(apa|opo|menapa)|butuh izin|perlu izin apa|urus apa( aja| dulu| saja)?|"
+    r"mulai (dari|darimana) mana|mulai dari mana|harus ngurus apa|kudu ngurus apa|izin(e)? apa wae|"
+    r"(saya|aku|kula|kulo) (jual|jualan|usaha|buka|sadeyan|dodolan)|(jualan|usaha) saya")
+
+
 def _bot_terakhir(riwayat):
     return next((p.get("text", "") for p in reversed(riwayat or []) if p.get("role") != "user"), "")
 
@@ -313,6 +320,9 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
         return None, gabung(profil_awal, {})
     p = gabung(profil_awal, ex)
     niat = ex.get("niat") or "lainnya"
+    if niat in ("lainnya", "tanya_spesifik") and _MINTA_SARAN.search(q) and not re.search(
+            r"(?i)\b(pirt|halal|merek|merk|bpom|pajak|npwp|biaya|berapa|syarat|berlaku|cara daftar)\b", q):
+        niat = "minta_rekomendasi"
 
     def keluar(jawaban, chips, tahap, sumber="", extra=None):
         hasil = {"jawaban": jawaban, "sumber": sumber, "chips": chips, "tahap": tahap,
