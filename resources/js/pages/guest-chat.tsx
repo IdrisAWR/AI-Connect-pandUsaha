@@ -59,7 +59,6 @@ export default function GuestChat({
                                 </button>
                             )}
                         </p>
-                        <p>{t('Dijawab oleh AI. Jangan kirim kata sandi, OTP, NIK, atau NPWP. Informasi awal, bukan keputusan resmi.')}</p>
                     </>
                 }
             />

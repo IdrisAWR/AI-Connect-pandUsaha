@@ -26,7 +26,7 @@ interface ChatProps {
     onBlocked?: () => void;
     /** Rendered after the conversation. */
     children?: ReactNode;
-    footer: ReactNode;
+    footer?: ReactNode;
 }
 
 export default function Chat({ messages, greeting, url, error, onBlocked, children, footer }: ChatProps) {
@@ -169,7 +169,7 @@ export default function Chat({ messages, greeting, url, error, onBlocked, childr
                         <ArrowUp strokeWidth={2} />
                     </Button>
                 </form>
-                <div className="text-muted-foreground text-center text-xs leading-relaxed">{footer}</div>
+                {footer && <div className="text-muted-foreground text-center text-xs leading-relaxed">{footer}</div>}
             </div>
         </div>
     );

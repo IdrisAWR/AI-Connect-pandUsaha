@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Rules\NoPrivateData;
 use App\Services\AiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class GuestChatController extends Controller
     /** Without `text` this retries the reply to the last unanswered message. */
     public function send(Request $request, AiService $ai): RedirectResponse
     {
-        $data = $request->validate(['text' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['text' => ['nullable', 'string', 'max:1000', new NoPrivateData]]);
         $messages = $request->session()->get('guest_messages', []);
 
         if (filled($data['text'] ?? null)) {

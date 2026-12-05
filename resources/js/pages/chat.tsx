@@ -43,7 +43,6 @@ export default function ChatPage({ consultation, greeting, canSummarize = false 
                 greeting={greeting}
                 url={consultation ? route('consultations.message', consultation.id) : route('consultations.store')}
                 error={errors.ai || errors.text}
-                footer={<p>{t('Dijawab oleh AI. Jangan kirim kata sandi, OTP, atau data pribadi yang tidak diperlukan.')}</p>}
             >
                 {consultation?.summary ? (
                     <>

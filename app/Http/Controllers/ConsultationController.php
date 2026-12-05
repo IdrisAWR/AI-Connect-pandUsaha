@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Consultation;
+use App\Rules\NoPrivateData;
 use App\Services\AiService;
 use App\Services\BusinessProfile;
 use App\Services\Groq;
@@ -31,7 +32,7 @@ class ConsultationController extends Controller
 
     public function store(Request $request, AiService $ai): RedirectResponse
     {
-        $data = $request->validate(['text' => ['required', 'string', 'max:1000']]);
+        $data = $request->validate(['text' => ['required', 'string', 'max:1000', new NoPrivateData]]);
 
         $consultation = $request->user()->consultations()->create(['messages' => [['role' => 'user', 'text' => $data['text']]]]);
         $redirect = to_route('consultations.show', $consultation);
@@ -55,7 +56,7 @@ class ConsultationController extends Controller
     {
         $this->own($request, $consultation);
 
-        $data = $request->validate(['text' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['text' => ['nullable', 'string', 'max:1000', new NoPrivateData]]);
         $messages = $consultation->messages;
 
         if (filled($data['text'] ?? null)) {
