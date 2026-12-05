@@ -3,7 +3,7 @@
 > Pendamping digital yang membantu pemilik UMKM memahami kebutuhan perizinan dan pajak lewat percakapan.
 
 **Acara:** AI Connect 2026
-**Live Demo:** *WIP*
+**Live Demo:** https://ai-connect-pandusaha.awr-cloud.site/
 **Pitch Deck / Video:** *WIP*
 
 ---
