@@ -38,6 +38,9 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        // Devices still in use register again on their next visit to the documents page.
+        $request->user()->pushSubscriptions()->delete();
+
         return back();
     }
 }

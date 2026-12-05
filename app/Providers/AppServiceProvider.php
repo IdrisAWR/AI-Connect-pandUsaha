@@ -18,7 +18,12 @@ class AppServiceProvider extends ServiceProvider
         // Windows needs this to create push encryption keys, and `artisan serve` drops unlisted variables.
         ServeCommand::$passthroughVariables[] = 'OPENSSL_CONF';
 
-        RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
+        // New accounts are free to create, so the per-IP cap is what bounds the shared quota.
+        RateLimiter::for('ai', fn (Request $request) => [
+            Limit::perMinute(10)->by('minute:'.$request->user()->id),
+            Limit::perDay(100)->by('day:'.$request->user()->id),
+            Limit::perDay(300)->by('ip:'.$request->ip()),
+        ]);
 
         // Open to guests too, and every call costs the team service's quota.
         RateLimiter::for('voice', fn (Request $request) => [
