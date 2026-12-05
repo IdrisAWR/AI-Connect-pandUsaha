@@ -2,6 +2,11 @@
 
 return [
 
+    'vapid' => [
+        'public' => env('VAPID_PUBLIC_KEY'),
+        'private' => env('VAPID_PRIVATE_KEY'),
+    ],
+
     'ai' => [
         'url' => env('AI_SERVICE_URL', 'https://ai-connect-pandusaha-production.up.railway.app'),
     ],

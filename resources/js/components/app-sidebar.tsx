@@ -13,7 +13,7 @@ import {
 import { t } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { SquarePen, Store } from 'lucide-react';
+import { FileClock, SquarePen, Store } from 'lucide-react';
 import AppLogo from './app-logo';
 
 export function AppSidebar() {
@@ -44,6 +44,7 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                     {item('/dashboard', t('Chat baru'), SquarePen)}
                     {item('/profil-usaha', t('Profil Usaha'), Store)}
+                    {item('/dokumen', t('Dokumen Saya'), FileClock)}
                 </SidebarMenu>
             </SidebarHeader>
 

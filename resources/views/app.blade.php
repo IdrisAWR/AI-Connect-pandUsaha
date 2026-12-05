@@ -11,9 +11,6 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600|lora:600" rel="stylesheet" />
-
         <script>
             try {
                 if (localStorage.getItem('theme') === 'light') document.documentElement.classList.add('light');

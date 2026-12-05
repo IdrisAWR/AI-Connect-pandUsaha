@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\GuestChatController;
+use App\Http\Controllers\PushController;
 use App\Http\Controllers\VoiceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +31,19 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [ConsultationController::class, 'create'])->name('dashboard');
+
+    Route::controller(DocumentController::class)->prefix('dokumen')->name('documents.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{document}', 'update')->name('update');
+        Route::delete('{document}', 'destroy')->name('destroy');
+    });
+
+    Route::controller(PushController::class)->prefix('notifikasi')->name('push.')->group(function () {
+        Route::post('/', 'store')->name('store');
+        Route::delete('/', 'destroy')->name('destroy');
+        Route::post('uji', 'test')->middleware('throttle:ai')->name('test');
+    });
 
     Route::controller(BusinessProfileController::class)->prefix('profil-usaha')->name('business.')->group(function () {
         Route::get('/', 'show')->name('show');

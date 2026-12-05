@@ -78,6 +78,18 @@ Butuh `https` (misalnya lewat ngrok) atau `localhost`, dan aset hasil `npm run b
 
 Tanpa internet aplikasi hanya menampilkan halaman "Tidak ada koneksi"; chat tidak disimpan di perangkat.
 
+## Pengingat dokumen (notifikasi push)
+
+1. **Khusus Windows, sekali saja:** atur `OPENSSL_CONF` ke berkas `extras\ssl\openssl.cnf` di folder PHP, lalu buka terminal baru.
+
+   ```powershell
+   setx OPENSSL_CONF "$(Split-Path (Get-Command php).Source)\extras\ssl\openssl.cnf"
+   ```
+
+2. `php artisan migrate`, lalu `php artisan push:keys` dan salin kedua baris hasilnya ke `.env`.
+3. `npm run build` (notifikasi tidak aktif dalam mode `npm run dev`).
+4. Pengingat dikirim tiap pukul 08.00 selama `php artisan schedule:work` berjalan. Untuk mencoba sekarang: `php artisan reminders:send`.
+
 ## Pengujian
 
 ```bash

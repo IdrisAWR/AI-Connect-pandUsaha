@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\BusinessProfile;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -14,6 +15,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Windows needs this to create push encryption keys, and `artisan serve` drops unlisted variables.
+        ServeCommand::$passthroughVariables[] = 'OPENSSL_CONF';
+
         RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
 
         // Open to guests too, and every call costs the team service's quota.

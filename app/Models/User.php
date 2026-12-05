@@ -39,6 +39,16 @@ class User extends Authenticatable
         'business_profile_locked',
     ];
 
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function consultations(): HasMany
     {
         return $this->hasMany(Consultation::class);

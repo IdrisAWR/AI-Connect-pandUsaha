@@ -1,3 +1,5 @@
+import '@fontsource-variable/geist';
+import '@fontsource-variable/lora';
 import '../css/app.css';
 
 import { createInertiaApp } from '@inertiajs/react';
