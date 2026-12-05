@@ -6,7 +6,7 @@
    "(nggak|tidak|ga) (perlu|wajib)"
   ],
   "jangan": [
-   "wajib PIRT\\b(?!.*(kurang|di bawah))"
+   "(?<!nggak )(?<!tidak )(?<!ga )wajib PIRT"
   ],
   "topik": "PIRT"
  },
@@ -168,7 +168,7 @@
   "id": 18,
   "q": "Kula sadeyan wedang uwuh garing ing bungkusan, kudu PIRT mboten?",
   "harus": [
-   "(perlu|wajib|kudu)"
+   "(perlu|wajib|kudu|kedah)"
   ],
   "jangan": [
    "(ora|mboten) (perlu|wajib|kudu)"

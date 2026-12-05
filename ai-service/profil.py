@@ -344,9 +344,11 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
                 p["produk"] = produk_dari_teks(teks)
                 break
     niat = ex.get("niat") or "lainnya"
-    spesifik = re.search(r"(?i)\b(pirt|spp-?irt|halal|merek|merk|bpom|pajak|npwp|biaya|berapa|syarat|berlaku|cara daftar|"
-                         r"kena pajak|omzet|omset)\b", q)
-    if spesifik and not bot_akhir.startswith((TANDA_RANGKUM, TANDA_KOREKSI)) and niat not in ("setuju", "koreksi"):
+    spesifik = re.search(r"(?i)\b(pirt|spp-?irt|halal|merek|merk|bpom|pajak|npwp|nib|oss|biaya|berapa|pinten|syarat|berlaku|"
+                         r"cara|carane|caranipun|kena pajak|omzet|omset)\b", q)
+    jawab_kenalan = bot_akhir.startswith(TANDA_TANYA) and "?" not in q and len(q.split()) <= 6
+    if spesifik and not jawab_kenalan and not bot_akhir.startswith((TANDA_RANGKUM, TANDA_KOREKSI)) \
+            and niat not in ("setuju", "koreksi") and not re.search(r"(?i)(izin|ijin|perizinan)\s*(apa|opo|menapa)", q):
         niat = "tanya_spesifik"         # pertanyaan aturan tertentu -> jawab langsung (RAG), profil tetap dicatat
     elif niat in ("lainnya", "tanya_spesifik") and _MINTA_SARAN.search(q):
         niat = "minta_rekomendasi"
