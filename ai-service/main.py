@@ -208,38 +208,75 @@ def bahasa_jawa(teks: str) -> bool:
     return bool(kata & PENANDA_JAWA_KUAT) or len(kata & PENANDA_JAWA_LEMAH) >= 2
 
 
+_MINTA_JAWA = re.compile(r"(?i)(ba(ha)?sa\s*jawa|boso\s*jowo|basa\s*jawi|ra\s*mudeng|ora\s*mudeng|mboten\s*mudeng|"
+                         r"ora\s*ngerti|mboten\s*ngertos|mboten\s*saged\s*ba(ha)?sa\s*indo|ora\s*iso\s*ba(ha)?sa\s*indo)")
+_META_BAHASA = re.compile(r"(?i)[^.!?]*\b(ba(ha)?sa\s*(jawa|indonesia|indo)|basa\s*jawi|ngangge\s*basa|pakai\s*bahasa|nyoba\s*(wangsul|njawab)|coba\s*(jawab|pakai))\b[^.!?]*[.!?]\s*")
+
+
+def mau_jawa(pertanyaan: str, riwayat) -> bool:
+    """Jawab pakai bahasa Jawa kalau: pertanyaan berbahasa Jawa, minta bahasa Jawa,
+    atau sebelumnya pengguna sudah pakai/minta bahasa Jawa (bahasa 'nempel')."""
+    if bahasa_jawa(pertanyaan) or _MINTA_JAWA.search(pertanyaan):
+        return True
+    return any(p.get("role") == "user" and (bahasa_jawa(p.get("text", "")) or _MINTA_JAWA.search(p.get("text", "")))
+               for p in (riwayat or [])[-6:])
+
+
+PROMPT_JAWA = (
+    "Kamu penerjemah bahasa Indonesia ke BASA JAWA KRAMA ALUS yang wajar dan sopan, seperti orang Jogja bicara "
+    "dengan orang tua atau pelanggan. Pakai SATU ragam saja: krama alus, jangan dicampur ngoko, jangan dicampur bahasa Indonesia "
+    "(kecuali istilah: NIB, PIRT, SPP-IRT, BPOM, KTP, NPWP, KBLI, OSS, alamat situs, angka, Rp). "
+    "Kalimat pendek dan jelas. Kalau tidak yakin kata kramanya, pakai kata Jawa umum yang pasti dimengerti.\n"
+    "ATURAN: terjemahkan APA ADANYA. Jangan menambah, mengurangi, atau mengubah fakta (perlu tetap perlu, tidak perlu tetap mboten perlu, angka tetap). "
+    "Jangan menambah kalimat pembuka, doa, harapan, atau komentar soal bahasa. Panggilan (Juragan/Pak/Bu/Mas/Mbak) biarkan persis. Tanpa markdown.\n"
+    "KOSAKATA: sudah=sampun, belum=dereng, tidak/nggak=mboten, harus/wajib=kedah, perlu=perlu, punya=gadhah, untuk/buat=kangge, "
+    "karena=amargi, dan=kaliyan, atau=utawi, lalu=lajeng, dulu=rumiyin, yang=ingkang, ada=wonten, bisa=saged, mau=badhe, "
+    "nanti=mangke, kalau=menawi, cara=caranipun, gampang=gampil, berapa=pinten, apa=menapa, bagaimana=pripun, hari=dinten, "
+    "bulan=wulan, tahun=taun, bayar=mbayar, gratis=gratis, basah=teles, kering=garing, awet=awet, cepat basi=gampil basi, "
+    "kemasan=bungkusan, jualan=sadeyan, penting=wigatos, siapkan=cepakaken, daftar=ndaftar.\n\n"
+    "CONTOH 1\nMasukan:\nJAWABAN: Perlu, Juragan. NIB itu wajib didaftarkan dulu karena jadi syarat buat urus PIRT dan sertifikat halal. "
+    "Juragan sudah punya NIB belum?\nCHIPS: Sudah punya NIB | Belum, caranya gimana?\n"
+    "Keluaran:\nJAWABAN: Perlu, Juragan. NIB punika kedah didaftaraken rumiyin, amargi dados syarat kangge ngurus PIRT kaliyan sertifikat halal. "
+    "Juragan sampun gadhah NIB dereng?\nCHIPS: Sampun gadhah NIB | Dereng, caranipun pripun?\n\n"
+    "CONTOH 2\nMasukan:\nJAWABAN: Caranya gampang, Juragan: buka oss.go.id lewat HP atau laptop, lalu isi KTP, NPWP, KBLI, dan alamat usaha. "
+    "Biayanya gratis. Juragan sudah siapkan KTP belum?\nCHIPS: Sudah siap | Apa itu KBLI?\n"
+    "Keluaran:\nJAWABAN: Caranipun gampil, Juragan: bikak oss.go.id lewat HP utawi laptop, lajeng isi KTP, NPWP, KBLI, kaliyan alamat usaha. "
+    "Biayanipun gratis. Juragan sampun nyepakaken KTP dereng?\nCHIPS: Sampun siap | KBLI punika menapa?\n\n"
+    "CONTOH 3\nMasukan:\nJAWABAN: Nggak perlu PIRT kok, Juragan, karena bakpia basah cuma tahan kurang dari 7 hari. "
+    "Yang penting punya NIB dulu. Juragan jualannya di mana?\nCHIPS: Di rumah | Online\n"
+    "Keluaran:\nJAWABAN: Mboten perlu PIRT, Juragan, amargi bakpia ingkang teles namung awet kirang saking 7 dinten. "
+    "Ingkang wigatos gadhah NIB rumiyin. Juragan sadeyan wonten pundi?\nCHIPS: Wonten griya | Online\n\n"
+    "Balas persis dengan format:\nJAWABAN: ...\nCHIPS: ... | ... | ..."
+)
+
+
 def terjemah_jawa(hasil: dict) -> dict:
-    """Terjemahkan JAWABAN + CHIPS ke bahasa Jawa (ngoko alus khas Jogja) TANPA mengubah fakta.
+    """Terjemahkan JAWABAN + CHIPS ke basa Jawa krama alus TANPA mengubah fakta.
     Jawaban dibuat dulu dalam bahasa Indonesia (lebih akurat), baru diterjemahkan."""
     sumber = "JAWABAN: " + hasil["jawaban"] + "\nCHIPS: " + " | ".join(hasil.get("chips", []))
-    try:
-        resp = groq_client.chat.completions.create(
-            model=GROQ_MODELS[0],
+    for model_t, client_t in ((m, c) for m in GROQ_MODELS[:2] for c in GROQ_CLIENTS):
+      try:
+        resp = client_t.chat.completions.create(
+            model=model_t,
+            **({"reasoning_effort": "low"} if model_t.startswith("openai/gpt-oss") else {}),
             messages=[
-                {"role": "system", "content":
-                    "Kamu penerjemah bahasa Indonesia ke BAHASA JAWA sehari-hari khas Jogja (ngoko alus yang sopan). "
-                    "Output WAJIB berbahasa Jawa, BUKAN bahasa Indonesia. Kalimat pendek dan wajar. "
-                    "JANGAN mengubah, menambah, atau mengurangi fakta: ya tetap ya, tidak tetap tidak, angka dan "
-                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Panggilan (Juragan/Pak/Bu/Mas/Mbak) JANGAN diganti, biarkan persis (Juragan tetap Juragan, jangan jadi Pak). Jangan menambah kalimat pembuka atau komentar apa pun. Kosakata: basah = teles, kering = garing, awet = awet, cepat basi = gampang basi, kemasan = bungkusan. Tanpa markdown.\n\n"
-                    "Contoh masukan:\nJAWABAN: Nggak perlu kok, Juragan. Makanan yang tahan kurang dari seminggu nggak "
-                    "wajib PIRT. Juragan udah punya NIB belum?\nCHIPS: Udah punya NIB | Belum, cara daftarnya?\n"
-                    "Contoh keluaran:\nJAWABAN: Ora perlu kok, Juragan. Panganan sing awete kurang saka seminggu ora "
-                    "wajib PIRT. Juragan wis duwe NIB durung?\nCHIPS: Wis duwe NIB | Durung, carane daftar piye?\n\n"
-                    "Balas persis dengan format:\nJAWABAN: ...\nCHIPS: ... | ... | ..."},
+                {"role": "system", "content": PROMPT_JAWA},
                 {"role": "user", "content": sumber},
             ],
-            temperature=0.2,
+            temperature=0.1,
             max_tokens=500,
             timeout=15,
         )
         jawa = pecah_jawaban(resp.choices[0].message.content)
-        if jawa["jawaban"]:
-            hasil["jawaban"] = jawa["jawaban"]
+        if not jawa["jawaban"]:
+            continue
+        hasil["jawaban"] = jawa["jawaban"]
         if jawa["chips"]:
             hasil["chips"] = jawa["chips"]
         hasil["bahasa"] = "jawa"
-    except Exception as e:                      # kalau gagal, tetap kirim versi Indonesia (lebih baik daripada error)
-        print(f"[WARN] terjemah Jawa gagal: {type(e).__name__}: {str(e)[:150]}")
+        return hasil
+      except Exception as e:                    # coba kunci/model berikutnya; kalau semua gagal tetap kirim versi Indonesia
+        print(f"[WARN] terjemah Jawa ({model_t}) gagal: {type(e).__name__}: {str(e)[:150]}")
     return hasil
 
 
@@ -341,6 +378,14 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
     peringatan = (f"\n\nCATATAN SISTEM: pengguna baru saja mengetik {', '.join(disensor)} di chat (sudah disensor). "
                   "Di awal jawaban, ingatkan singkat dan ramah supaya data itu tidak diketik di sini, "
                   "cukup diisi langsung di situs resmi (misal oss.go.id). Lalu jawab pertanyaannya.") if disensor else ""
+    jawa = mau_jawa(pertanyaan, riwayat)
+    if _MINTA_JAWA.search(pertanyaan):
+        terakhir = next((p["text"] for p in reversed(riwayat) if p.get("role") != "user"), "")
+        if terakhir:
+            peringatan += ("\n\nCATATAN SISTEM: pengguna tidak paham dan minta bahasa yang lebih mudah. "
+                           f"Jelaskan ULANG isi jawaban terakhirmu ini dengan lebih sederhana dan lengkap: \"{terakhir[:500]}\". "
+                           "Tulis dalam bahasa Indonesia sederhana (sistem akan menerjemahkan ke bahasa Jawa). "
+                           "Jangan minta maaf dan jangan berkomentar soal bahasa.")
     hitungan = hitung_pajak(pertanyaan)
     if hitungan:
         peringatan += ("\n\nHITUNGAN PAJAK DARI SISTEM (sudah pasti benar, pakai angka ini PERSIS, jangan hitung ulang): "
@@ -377,7 +422,9 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
                 "retrieval_ms": round(t_retrieval * 1000),
                 "total_s": round(time.time() - t0, 2),
             })
-            if bahasa_jawa(pertanyaan):
+            # buang kalimat komentar soal bahasa ("saya coba jawab pakai bahasa Jawa")
+            hasil["jawaban"] = _META_BAHASA.sub("", hasil["jawaban"]).strip() or hasil["jawaban"]
+            if jawa:
                 hasil = terjemah_jawa(hasil)
                 hasil["total_s"] = round(time.time() - t0, 2)
             return hasil
