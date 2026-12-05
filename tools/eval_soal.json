@@ -1,0 +1,197 @@
+[
+ {
+  "id": 1,
+  "q": "Saya jual bakpia basah tahan 5 hari, perlu PIRT?",
+  "harus": [
+   "(nggak|tidak|ga) (perlu|wajib)"
+  ],
+  "jangan": [
+   "wajib PIRT\\b(?!.*(kurang|di bawah))"
+  ],
+  "topik": "PIRT"
+ },
+ {
+  "id": 2,
+  "q": "Bakpia kering saya awet sebulan, wajib PIRT nggak?",
+  "harus": [
+   "(perlu|wajib)"
+  ],
+  "jangan": [
+   "(nggak|tidak) (perlu|wajib)"
+  ],
+  "topik": "PIRT"
+ },
+ {
+  "id": 3,
+  "q": "Saya jual keripik tempe, perlu izin apa aja?",
+  "harus": [
+   "📝|📋|NIB"
+  ],
+  "jangan": [],
+  "topik": "PIRT",
+  "catatan": "sejak alur profil: masuk kenalan dulu"
+ },
+ {
+  "id": 4,
+  "q": "Jualan gudeg kendil yang langsung dimakan, perlu PIRT?",
+  "harus": [
+   "(nggak|tidak|ga) (perlu|wajib)|tahan berapa|berapa lama|awet"
+  ],
+  "jangan": [],
+  "topik": "PIRT"
+ },
+ {
+  "id": 5,
+  "q": "Saya jual frozen food dimsum, bisa daftar PIRT?",
+  "harus": [
+   "(beku|frozen)"
+  ],
+  "jangan": [],
+  "topik": "PIRT"
+ },
+ {
+  "id": 6,
+  "q": "PIRT berlaku berapa lama?",
+  "harus": [
+   "5 tahun|lima tahun"
+  ],
+  "jangan": [],
+  "topik": "PIRT"
+ },
+ {
+  "id": 7,
+  "q": "Daftar NIB bayar nggak?",
+  "harus": [
+   "gratis|Rp ?0|tidak (dipungut|bayar)|nggak bayar"
+  ],
+  "jangan": [],
+  "topik": "NIB"
+ },
+ {
+  "id": 8,
+  "q": "Saya buat perizinan apa dulu?",
+  "harus": [
+   "📝"
+  ],
+  "jangan": [],
+  "topik": "NIB",
+  "catatan": "sejak alur profil: tanya jualan apa dulu"
+ },
+ {
+  "id": 9,
+  "q": "Jualan online lewat WA juga wajib NIB?",
+  "harus": [
+   "(wajib|perlu)"
+  ],
+  "jangan": [
+   "(nggak|tidak) (perlu|wajib)"
+  ],
+  "topik": "NIB"
+ },
+ {
+  "id": 10,
+  "q": "NIB perlu diperpanjang tiap tahun?",
+  "harus": [
+   "(nggak|tidak|ga) perlu|selama|seumur"
+  ],
+  "jangan": [],
+  "topik": "NIB"
+ },
+ {
+  "id": 11,
+  "q": "Sertifikat halal gratis caranya gimana?",
+  "harus": [
+   "self.?declare|SEHATI"
+  ],
+  "jangan": [],
+  "topik": "Halal"
+ },
+ {
+  "id": 12,
+  "q": "Sertifikat halal berlaku sampai kapan?",
+  "harus": [
+   "selama|seumur|tidak ada (batas|tanggal)|nggak ada"
+  ],
+  "jangan": [
+   "4 tahun|empat tahun"
+  ],
+  "topik": "Halal"
+ },
+ {
+  "id": 13,
+  "q": "Kalau ganti resep, sertifikat halalnya gimana?",
+  "harus": [
+   "lapor|daftar (ulang|lagi)|perbarui|ajukan"
+  ],
+  "jangan": [],
+  "topik": "Halal"
+ },
+ {
+  "id": 14,
+  "q": "Daftar merek berapa biayanya buat UMKM?",
+  "harus": [
+   "500"
+  ],
+  "jangan": [
+   "1\\.8|1,8"
+  ],
+  "topik": "Merek"
+ },
+ {
+  "id": 15,
+  "q": "Merek dagang wajib nggak buat UMKM?",
+  "harus": [
+   "(nggak|tidak|bukan) wajib|opsional|melindungi"
+  ],
+  "jangan": [],
+  "topik": "Merek"
+ },
+ {
+  "id": 16,
+  "q": "Omzet saya 300 juta setahun, kena pajak nggak?",
+  "harus": [
+   "(nggak|tidak|belum) kena|500 juta"
+  ],
+  "jangan": [],
+  "topik": "Pajak"
+ },
+ {
+  "id": 17,
+  "q": "Kalau omzet 1 miliar setahun pajaknya berapa?",
+  "harus": [
+   "0[,.]5|setengah persen"
+  ],
+  "jangan": [],
+  "topik": "Pajak"
+ },
+ {
+  "id": 18,
+  "q": "Kula sadeyan wedang uwuh garing ing bungkusan, kudu PIRT mboten?",
+  "harus": [
+   "(perlu|wajib|kudu)"
+  ],
+  "jangan": [
+   "(ora|mboten) (perlu|wajib|kudu)"
+  ],
+  "topik": "Jawa"
+ },
+ {
+  "id": 19,
+  "q": "Pripun carane daftar NIB?",
+  "harus": [
+   "oss"
+  ],
+  "jangan": [],
+  "topik": "Jawa"
+ },
+ {
+  "id": 20,
+  "q": "Saya ibu rumah tangga jualan sambal botol, perlu apa?",
+  "harus": [
+   "\\bBu\\b"
+  ],
+  "jangan": [],
+  "topik": "Sapaan",
+  "catatan": "sejak alur profil: kenalan, panggilan Bu"
+ }
+]
