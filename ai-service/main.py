@@ -250,7 +250,7 @@ def ragam_jawa(pertanyaan: str, riwayat) -> str:
     for teks in [pertanyaan] + [p.get("text", "") for p in reversed(riwayat or []) if p.get("role") == "user"]:
         k, n = _skor_ragam(teks)
         if k or n:
-            return "krama" if k > n else "ngoko"
+            return "krama" if k >= n else "ngoko"   # seri -> krama (lebih sopan)
     return "ngoko"
 
 
