@@ -29,7 +29,6 @@ from rank_bm25 import BM25Okapi                # cari berdasarkan kecocokan kata
 
 import profil as alur_profil                   # alur kenalan -> konfirmasi -> rekomendasi (rules.json)
 
-import alur                                    # alur kenalan -> konfirmasi (human-in-the-loop) -> rules
 try:
     from sentence_transformers import SentenceTransformer  # ubah teks jadi vektor makna
 except Exception as e:                                     # contoh: DLL diblok Windows Application Control
@@ -380,95 +379,11 @@ def _profil_teks(profil) -> str:
     return teks or "-"
 
 
-# ===================== ALUR KENALAN -> KONFIRMASI -> RULES =====================
-_MINTA_SARAN_IZIN = re.compile(r"(?i)izin apa|perizinan apa|butuh izin|perlu izin apa|urus apa( aja| dulu)?|mulai dari mana|"
-                               r"ijin apa|kudu ngurus apa|izin(e)? apa wae|saya (jual|jualan|usaha|buka)|kula (sadeyan|dodolan)")
-
-
-def ekstrak_profil(pertanyaan: str, riwayat) -> dict:
-    """AI membaca percakapan jadi profil usaha (JSON). Tidak menentukan izin."""
-    percakapan = "\n".join(f"{'Pengguna' if p.get('role') == 'user' else 'Asisten'}: {alur.bersihkan(p.get('text', ''))}"
-                           for p in (riwayat or []))
-    isi = f"PERCAKAPAN:\n{percakapan or '-'}\n\nPESAN TERAKHIR PENGGUNA: {pertanyaan}"
-    for model, client in ((m, c) for m in GROQ_MODELS for c in GROQ_CLIENTS):
-        try:
-            resp = client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": alur.EKSTRAK_PROMPT}, {"role": "user", "content": isi}],
-                temperature=0, max_tokens=600, timeout=15,
-                response_format={"type": "json_object"},
-                **({"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}),
-            )
-            p = alur.baca_profil(resp.choices[0].message.content)
-            if p:
-                return p
-        except Exception as e:
-            print(f"[WARN] ekstrak profil ({model}) gagal: {type(e).__name__}: {str(e)[:150]}")
-    return {}
-
-
-def _balas_alur(teks, chips, tanda, jawa, t0, sumber="", profil=None, terjemah=True, chips_tetap=None):
-    hasil = {"jawaban": teks, "sumber": sumber, "chips": chips, "model": "alur", "tahap_profil": tanda, "profil": profil}
-    if jawa and terjemah:
-        hasil = terjemah_jawa(hasil)
-    if chips_tetap:
-        hasil["chips"] = chips_tetap
-    hasil["jawaban"] = hasil["jawaban"] + {"kenalan": alur.TANDA_KENALAN, "ringkas": alur.TANDA_RINGKAS,
-                                            "siap": alur.TANDA_SIAP}.get(tanda, "")
-    hasil["total_s"] = round(time.time() - t0, 2)
-    return hasil
-
-
-def alur_profil(pertanyaan, riwayat, profil_luar, jawa, t0):
-    """Return dict jawaban kalau pesan ini ditangani alur kenalan/konfirmasi; None kalau lanjut ke RAG biasa."""
-    tahap = alur.tahap(riwayat, profil_luar)
-    if tahap == "siap":
-        return None
-    if tahap == "ringkas":
-        k = alur.konfirmasi(pertanyaan)
-        if k == "ya":
-            p = alur.gabung_profil(ekstrak_profil(pertanyaan, riwayat), profil_luar)
-            teks, chips, sumber = alur.rekomendasi(p)
-            p["terkonfirmasi"] = True
-            return _balas_alur(teks, chips, "siap", jawa, t0, sumber, p)
-        if k == "salah" and len(pertanyaan.split()) <= 4:
-            return _balas_alur("Siap, bagian mana yang salah, Juragan? Ketik aja yang benar, misalnya "
-                               "\"awetnya seminggu\" atau \"udah punya NIB\".", [], "", jawa, t0)
-        # selain itu: anggap koreksi/tambahan -> ekstrak ulang & rangkum lagi (di bawah)
-    p = alur.gabung_profil(ekstrak_profil(pertanyaan, riwayat), profil_luar)
-    sedang_kenalan = any(x.get("role") != "user" and (alur.TANDA_KENALAN in x.get("text", "") or alur.TANDA_RINGKAS in x.get("text", ""))
-                         for x in (riwayat or [])[-2:])
-    if p.get("jenis_pesan") == "pertanyaan_umum" and not sedang_kenalan and not _MINTA_SARAN_IZIN.search(pertanyaan):
-        return None
-    if p.get("jenis_pesan") not in ("cerita_usaha",) and not sedang_kenalan and not _MINTA_SARAN_IZIN.search(pertanyaan):
-        return None
-    kurang = alur.kurang(p)
-    if kurang and alur.jumlah_pertanyaan(riwayat) < alur.MAKS_PERTANYAAN:
-        tanya_teks, chips = alur.PERTANYAAN[kurang[0]]
-        awal = f"Oke, {p['produk']} ya, Juragan. " if p.get("produk") and kurang[0] != "produk" else ""
-        return _balas_alur(awal + tanya_teks, chips, "kenalan", jawa, t0, profil=p)
-    return _balas_alur(alur.ringkasan(p), [], "ringkas", jawa, t0, profil=p,
-                       chips_tetap=[alur.CHIP_BENAR, alur.CHIP_SALAH])
-
-
 def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
     t0 = time.time()
     # Sensor data pribadi di pertanyaan & riwayat sebelum masuk AI
     pertanyaan, disensor = sensor(pertanyaan)
     riwayat = [{**p, "text": sensor(p.get("text", ""))[0]} for p in (riwayat or [])]
-    profil = profil or None
-
-    # Alur kenalan -> konfirmasi (human-in-the-loop) -> rekomendasi dari rules
-    tahap_awal = alur.tahap(riwayat, profil)
-    try:
-        hasil_alur = alur_profil(pertanyaan, riwayat, profil, mau_jawa(pertanyaan, riwayat), t0)
-    except Exception as e:                          # alur gagal -> tetap jawab pakai RAG biasa
-        print(f"[WARN] alur profil gagal: {type(e).__name__}: {str(e)[:200]}")
-        hasil_alur = None
-    if hasil_alur:
-        hasil_alur["disensor"] = disensor
-        return hasil_alur
-    riwayat = [{**p, "text": alur.bersihkan(p.get("text", ""))} for p in riwayat]
     potongan = cari(_query_cari(pertanyaan, riwayat))
     konteks = "\n\n".join(f"[{label_sumber(c)}] {c['teks']}" for c in potongan)
     peringatan = (f"\n\nCATATAN SISTEM: pengguna baru saja mengetik {', '.join(disensor)} di chat (sudah disensor). "
@@ -540,8 +455,6 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
             if jawa:
                 hasil = terjemah_jawa(hasil)
                 hasil["total_s"] = round(time.time() - t0, 2)
-            if tahap_awal == "siap":                # jaga status "profil sudah dikonfirmasi" di riwayat
-                hasil["jawaban"] += alur.TANDA_SIAP
             return hasil
         except Exception as e:
             print(f"[WARN] {model} (kunci {ki}) gagal: {type(e).__name__}: {str(e)[:200]}")
