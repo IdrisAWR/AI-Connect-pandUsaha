@@ -11,6 +11,10 @@ export default function Privacy() {
                     'Pesan dan rekaman suaramu dikirim ke layanan AI Pandu (dijalankan di Railway), yang memakai Groq untuk menyusun jawaban dan transkrip. Rekaman tidak disimpan oleh aplikasi ini. Jangan menuliskan atau mengucapkan NIK, NPWP, kata sandi, atau OTP.',
                 ],
                 [
+                    'Profil usaha',
+                    'Setelah masuk, data usaha yang kamu sebutkan dalam chat dibaca oleh AI Groq dan disimpan sebagai Profil Usaha. Kamu bisa mengubah atau menghapusnya di tab Profil Usaha.',
+                ],
+                [
                     'Tanpa akun',
                     'Tiga pesan pertama bisa dikirim tanpa akun dan disimpan sementara di sesi browser. Jika kamu lalu daftar atau masuk, percakapan itu dipindahkan ke akunmu.',
                 ],

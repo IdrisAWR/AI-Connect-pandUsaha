@@ -34,6 +34,9 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        // Only the profile page needs these; keep them out of the shared user prop.
+        'business_profile',
+        'business_profile_locked',
     ];
 
     public function consultations(): HasMany
@@ -51,6 +54,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'business_profile' => 'array',
+            'business_profile_locked' => 'array',
         ];
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BusinessProfileController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\GuestChatController;
 use App\Http\Controllers\VoiceController;
@@ -28,6 +29,13 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [ConsultationController::class, 'create'])->name('dashboard');
+
+    Route::controller(BusinessProfileController::class)->prefix('profil-usaha')->name('business.')->group(function () {
+        Route::get('/', 'show')->name('show');
+        Route::put('/', 'update')->name('update');
+        Route::post('baca', 'refresh')->middleware('throttle:ai')->name('refresh');
+        Route::delete('/', 'destroy')->name('destroy');
+    });
 
     Route::controller(ConsultationController::class)->prefix('konsultasi')->name('consultations.')->group(function () {
         Route::post('/', 'store')->middleware('throttle:ai')->name('store');

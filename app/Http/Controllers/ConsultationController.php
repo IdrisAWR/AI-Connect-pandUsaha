@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Consultation;
 use App\Services\AiService;
+use App\Services\BusinessProfile;
 use App\Services\Groq;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -101,6 +102,9 @@ class ConsultationController extends Controller
             $messages = $consultation->messages;
             $messages[] = $ai->reply($messages);
             $consultation->update(['messages' => $messages]);
+
+            $user = request()->user();
+            defer(fn () => app(BusinessProfile::class)->learn($user, $messages));
 
             return true;
         } catch (Throwable $e) {

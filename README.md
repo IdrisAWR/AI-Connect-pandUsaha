@@ -54,6 +54,21 @@ npm run dev
 
 Buka http://localhost:8000. Email atur ulang kata sandi ditulis ke `storage/logs/laravel.log` (`MAIL_MAILER=log`).
 
+## Menampilkan lewat ngrok
+
+Jangan jalankan `npm run dev` saat memakai ngrok. Build dulu asetnya, lalu buka dua terminal:
+
+```bash
+npm run build
+php artisan serve --port=8000
+```
+
+```bash
+ngrok http 8000
+```
+
+Bagikan alamat `https://...` yang tampil. Pastikan `APP_DEBUG=false` di `.env` selama aplikasi terbuka ke internet.
+
 ## Pengujian
 
 ```bash

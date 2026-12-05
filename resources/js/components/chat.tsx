@@ -3,10 +3,17 @@ import { Button } from '@/components/ui/button';
 import VoiceButton from '@/components/voice-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { type Greeting, type Message } from '@/types';
-import { router } from '@inertiajs/react';
+import { type Greeting, type Message, type SharedData } from '@/types';
+import { router, usePage } from '@inertiajs/react';
 import { ArrowUp, LoaderCircle } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+
+/** The service greets "Juragan" with emoji; show the signed-in name instead, or no name for guests. */
+const personalize = (text: string, name?: string) =>
+    text
+        .replace(/\p{Extended_Pictographic}️?\s*/gu, '')
+        .replace(/,\s*Juragan/g, () => (name ? `, ${name}` : ''))
+        .trim();
 
 interface ChatProps {
     messages: Message[];
@@ -26,6 +33,7 @@ export default function Chat({ messages, greeting, url, error, onBlocked, childr
     const [pending, setPending] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [voiceError, setVoiceError] = useState('');
+    const name = usePage<SharedData>().props.auth.user?.name;
     const bottom = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -69,7 +77,9 @@ export default function Chat({ messages, greeting, url, error, onBlocked, childr
                 {messages.length === 0 && pending === null && (
                     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
                         <Logo className="size-24" />
-                        <h1 className="max-w-xl font-serif text-xl leading-relaxed font-semibold md:text-2xl">{greeting && t(greeting.text)}</h1>
+                        <h1 className="max-w-xl font-serif text-xl leading-relaxed font-semibold md:text-2xl">
+                            {greeting && personalize(t(greeting.text), name)}
+                        </h1>
                         <div className="grid w-full max-w-xl gap-2 sm:grid-cols-2">
                             {greeting?.chips.map((chip) => (
                                 <button

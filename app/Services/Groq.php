@@ -46,6 +46,29 @@ class Groq
         ];
     }
 
+    /**
+     * Facts about the business that the user themself stated.
+     *
+     * @param  array<string, string>  $fields
+     */
+    public function extract(array $messages, array $fields): array
+    {
+        $transcript = collect($messages)->map(fn ($m) => ($m['role'] === 'user' ? 'Pengguna: ' : 'Pandu: ').$m['text'])->implode("\n");
+        $keys = collect($fields)->map(fn ($hint, $key) => "$key ($hint)")->implode('; ');
+
+        $text = $this->generate(
+            [['role' => 'user', 'content' => "Ambil data usaha dari percakapan ini. Balas hanya objek JSON berkunci: $keys. "
+                .'Isi hanya fakta yang dinyatakan atau dibenarkan oleh Pengguna, bukan saran atau dugaan Pandu. '
+                .'Yang tidak disebut diisi string kosong. Tulis singkat dalam Bahasa Indonesia. '
+                ."Jangan pernah menyalin nomor identitas, nomor rekening, kata sandi, atau alamat rumah.\n".$transcript]],
+            ['response_format' => ['type' => 'json_object']],
+        );
+
+        $data = json_decode($text, true);
+
+        return is_array($data) ? $data : throw new RuntimeException('Format jawaban Groq tidak sesuai.');
+    }
+
     private function rules(): string
     {
         return app()->getLocale() === 'jv'

@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // The ngrok agent connects from this machine; trusting it makes asset and redirect URLs https.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         // Written by the language button in the browser, so it cannot be encrypted.
         $middleware->encryptCookies(except: ['locale']);
 

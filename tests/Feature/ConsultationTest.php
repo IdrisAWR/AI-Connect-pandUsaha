@@ -17,7 +17,7 @@ class ConsultationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['services.groq.key' => 'test-key', 'services.ai.url' => 'https://ai.test']);
+        config(['services.groq.key' => null, 'services.ai.url' => 'https://ai.test']);
         Cache::put('ai.greeting', ['text' => 'Halo', 'chips' => ['Saya jualan makanan']], 60);
         Http::preventStrayRequests();
     }
@@ -86,7 +86,8 @@ class ConsultationTest extends TestCase
     public function test_user_chats_summarizes_and_the_summary_goes_stale_after_a_new_message()
     {
         $summary = json_encode(['understanding' => 'a', 'needs' => ['b'], 'steps' => ['c'], 'documents' => []]);
-        Http::fakeSequence()->pushResponse($this->aiSays('Halo'))->pushResponse($this->groqSays($summary))->pushResponse($this->aiSays('Oke'));
+        config(['services.groq.key' => 'test-key']);
+        Http::fake(['https://ai.test/*' => $this->aiSays('Halo'), 'https://api.groq.com/*' => $this->groqSays($summary)]);
         $this->actingAs($user = User::factory()->create());
 
         $this->post('/konsultasi', ['text' => 'halo'])->assertSessionHasNoErrors();
@@ -102,6 +103,7 @@ class ConsultationTest extends TestCase
 
     public function test_an_ai_failure_keeps_the_message_and_a_malformed_summary_is_rejected()
     {
+        config(['services.groq.key' => 'test-key']);
         Http::fakeSequence()->push([], 500)->pushResponse($this->groqSays('{"understanding":"a"}'));
         $this->actingAs($user = User::factory()->create());
 

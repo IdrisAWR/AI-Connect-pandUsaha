@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\BusinessProfile;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (Login $event) {
             if ($messages = session()->pull('guest_messages')) {
                 session()->put('resume_consultation', $event->user->consultations()->create(['messages' => $messages])->id);
+                defer(fn () => app(BusinessProfile::class)->learn($event->user, $messages));
             }
         });
     }
