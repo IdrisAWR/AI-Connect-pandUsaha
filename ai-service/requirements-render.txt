@@ -1,0 +1,11 @@
+# Versi ringan untuk hosting gratis (RAM 512 MB): tanpa torch/sentence-transformers.
+# main.py otomatis pakai mode BM25 saja kalau sentence-transformers tidak ada.
+fastapi==0.115.12
+starlette==0.46.2
+uvicorn[standard]
+python-dotenv
+python-multipart
+pydantic>=2
+groq
+rank_bm25
+numpy

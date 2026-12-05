@@ -1,0 +1,17 @@
+# Dockerfile ringan untuk Railway (mode BM25 saja, tanpa torch)
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install dependency ringan dulu (biar cache build lebih cepat)
+COPY requirements-render.txt .
+RUN pip install --no-cache-dir -r requirements-render.txt
+
+# Salin kode + index RAG
+COPY . .
+
+# Mode ringan: cari pakai BM25 saja
+ENV BM25_ONLY=1
+
+# Railway kasih port lewat variabel PORT
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]

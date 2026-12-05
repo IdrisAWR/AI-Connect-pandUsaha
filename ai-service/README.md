@@ -11,6 +11,21 @@ app_port: 7860
 
 Hybrid retrieval lokal (BM25 + FAISS, embedding `intfloat/multilingual-e5-small`) di atas 7 peraturan resmi + catatan kunci, lalu generation via Groq (`qwen/qwen3.8-27b`, fallback `gpt-oss-120b` → `gpt-oss-20b` → Gemini File Search opsional).
 
+## 🌐 URL publik (Railway)
+
+**Base URL:** _(menyusul, lagi deploy)_
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET {BASE_URL}/health` | cek server hidup |
+| `GET {BASE_URL}/sapaan` | pesan pembuka + chips |
+| `POST {BASE_URL}/tanya` | tanya jawab izin & pajak |
+| `POST {BASE_URL}/transkrip` | voice note → teks |
+| `{BASE_URL}/docs` | dokumentasi API interaktif |
+| `{BASE_URL}/tes` | halaman uji chat + mic |
+
+Di Laravel `.env`: `AI_SERVICE_URL={BASE_URL}` (tanpa garis miring di akhir).
+
 ## Struktur
 ```
 main.py
@@ -96,6 +111,15 @@ copy .env.example .env                                # isi GROQ_API_KEY
 python -m uvicorn main:app --port 8000
 ```
 Cek: `http://127.0.0.1:8000/health`, halaman uji: `http://127.0.0.1:8000/tes`, dokumentasi API: `http://127.0.0.1:8000/docs`.
+
+## Deploy ke Railway (dipakai sekarang)
+Pakai `Dockerfile.railway` (versi ringan, mode BM25 saja, tanpa PyTorch).
+
+| Setting | Nilai |
+|---|---|
+| Root Directory | `ai-service` |
+| Variables | `GROQ_API_KEY` (rahasia), `RAILWAY_DOCKERFILE_PATH=Dockerfile.railway` |
+| Networking | Generate Domain (port sesuai variabel `PORT` dari Railway) |
 
 ## Deploy ke Render (gratis, mode ringan)
 Render free tier punya RAM 512 MB, jadi pakai `requirements-render.txt` (tanpa PyTorch). Service otomatis jalan di mode **BM25 saja**; akurasi 6/6 pada tes evaluasi karena catatan kunci ikut di index.
