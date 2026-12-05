@@ -265,6 +265,56 @@ def sensor(teks: str):
     return teks, ketemu
 
 
+# ===================== KALKULATOR PAJAK (rumus, bukan tebakan AI) =====================
+# AI tidak bisa diandalkan berhitung. Kalau pertanyaan menyebut omzet, sistem yang menghitung,
+# lalu AI cukup menjelaskan angka yang sudah pasti benar.
+_SATUAN = {"rb": 1e3, "ribu": 1e3, "k": 1e3, "jt": 1e6, "juta": 1e6, "m": 1e9, "miliar": 1e9, "milyar": 1e9, "M": 1e9}
+_POLA_OMZET = re.compile(r"(?i)(\d+(?:[.,]\d+)?)\s*(rb|ribu|k|jt|juta|miliar|milyar|m)\b")
+_POLA_PERIODE = re.compile(r"(?i)\b(?:per|tiap|/)?\s*(sehari|harinya|hari|seminggu|minggu|sebulan|bulan|bln|setahun|tahun|thn)\b")
+_KALI_SETAHUN = {"hari": 365, "harinya": 365, "sehari": 365, "minggu": 52, "seminggu": 52,
+                 "bulan": 12, "sebulan": 12, "bln": 12, "tahun": 1, "setahun": 1, "thn": 1}
+
+
+def _rp(x: float) -> str:
+    if x >= 1e9:
+        return f"Rp{x/1e9:,.3f}".rstrip("0").rstrip(",.").replace(",", "X").replace(".", ",").replace("X", ".") + " miliar"
+    if x >= 1e6:
+        return f"Rp{x/1e6:,.3f}".rstrip("0").rstrip(",.").replace(",", "X").replace(".", ",").replace("X", ".") + " juta"
+    return "Rp" + f"{x:,.0f}".replace(",", ".")
+
+
+def hitung_pajak(teks: str):
+    """Cari omzet di teks (misal '5 jt per hari'), hitung PPh final 0,5% orang pribadi. None kalau tidak ada."""
+    if not re.search(r"(?i)omzet|omset|pajak|penghasilan|pendapatan|jualan|untung", teks):
+        return None
+    m = _POLA_OMZET.search(teks)
+    if not m:
+        return None
+    angka = float(m.group(1).replace(",", "."))
+    satuan = m.group(2)
+    nilai = angka * (_SATUAN.get(satuan) or _SATUAN.get(satuan.lower(), 1))
+    # periode: cari tepat setelah angka dulu, kalau tidak ada cari di mana saja di kalimat (misal "per hari 5 jt")
+    p = _POLA_PERIODE.match(teks, m.end()) or _POLA_PERIODE.search(teks[m.end():m.end() + 25]) or _POLA_PERIODE.search(teks)
+    kali = _KALI_SETAHUN.get(p.group(1).lower()) if p else None
+    if kali is None:
+        return None   # periode tidak jelas (per hari/bulan/tahun?) -> biar AI yang tanya
+    setahun = nilai * kali
+    asumsi = {365: f"{_rp(nilai)} x 365 hari (anggap jualan tiap hari)", 52: f"{_rp(nilai)} x 52 minggu",
+              12: f"{_rp(nilai)} x 12 bulan", 1: "sesuai yang disebut"}[kali]
+    if setahun > 4.8e9:
+        return (f"Omzet setahun {_rp(setahun)} ({asumsi}). Ini di atas Rp4,8 miliar, jadi TIDAK bisa pakai PPh final 0,5%; "
+                "pajaknya pakai tarif umum dengan pembukuan, sarankan konsultasi ke kantor pajak (KPP) atau konsultan pajak.")
+    kena = max(0.0, setahun - 5e8)
+    pajak = kena * 0.005
+    if kena == 0:
+        return (f"Omzet setahun {_rp(setahun)} ({asumsi}). Masih di bawah atau sama dengan Rp500 juta, "
+                "jadi untuk orang pribadi TIDAK kena pajak (Rp0).")
+    return (f"Langkah 1: omzet setahun = {asumsi} = {_rp(setahun)}. "
+            f"Langkah 2: Rp500 juta pertama bebas pajak, jadi yang dikenai pajak = {_rp(setahun)} - Rp500 juta = {_rp(kena)}. "
+            f"Langkah 3: pajak = 0,5% x {_rp(kena)} = {_rp(pajak)} setahun (rata-rata sekitar {_rp(pajak/12)} per bulan). "
+            "Berlaku untuk orang pribadi, omzet sampai Rp4,8 miliar.")
+
+
 def _profil_teks(profil) -> str:
     """Ringkas profil usaha (jualan, izin yang sudah dimiliki) jadi teks pendek untuk AI."""
     if not profil:
@@ -290,6 +340,11 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
     peringatan = (f"\n\nCATATAN SISTEM: pengguna baru saja mengetik {', '.join(disensor)} di chat (sudah disensor). "
                   "Di awal jawaban, ingatkan singkat dan ramah supaya data itu tidak diketik di sini, "
                   "cukup diisi langsung di situs resmi (misal oss.go.id). Lalu jawab pertanyaannya.") if disensor else ""
+    hitungan = hitung_pajak(pertanyaan)
+    if hitungan:
+        peringatan += ("\n\nHITUNGAN PAJAK DARI SISTEM (sudah pasti benar, pakai angka ini PERSIS, jangan hitung ulang): "
+                       f"{hitungan} Jelaskan singkat langkah demi langkah dengan angka-angka ini supaya mudah dipahami, "
+                       "boleh lebih dari 3 kalimat.")
     pesan_user = (f"KONTEKS:\n{konteks}\n\nPROFIL USAHA:\n{_profil_teks(profil)}\n\n"
                   f"RIWAYAT CHAT:\n{_riwayat_teks(riwayat)}\n\n"
                   f"Pertanyaan: {pertanyaan}{peringatan}")
@@ -316,6 +371,7 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
                 "model": model,
                 "kunci": ki,
                 "disensor": disensor,
+                "hitungan_pajak": hitungan,
                 "dokumen": sorted({label_sumber(c) for c in potongan}),
                 "retrieval_ms": round(t_retrieval * 1000),
                 "total_s": round(time.time() - t0, 2),
