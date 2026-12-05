@@ -77,7 +77,7 @@ async function kirim(pertanyaan) {
     bubble(d.jawaban, "bot", { sumber: d.sumber, meta: (d.model || "-") + " · " + d.total_s + " detik" });
     chips(d.chips);
     riwayat.push({ role:"user", text:pertanyaan }, { role:"bot", text:d.jawaban });
-  } catch (e) { bubble("Maaf Bu, sistem lagi sibuk. Coba lagi ya 🙏", "bot"); }
+  } catch (e) { bubble("Maaf Kak, sistem lagi sibuk. Coba lagi ya 🙏", "bot"); }
   status.textContent = "";
 }
 
@@ -101,7 +101,7 @@ mic.onclick = async () => {
         const r = await fetch(API + "/transkrip", { method:"POST", body:form });
         const d = await r.json();
         if (!r.ok) throw new Error(d.detail || "gagal");
-        input.value = d.teks; input.focus();                       // tidak langsung dikirim: Bu Sri bisa koreksi dulu
+        input.value = d.teks; input.focus();                       // tidak langsung dikirim: pengguna bisa koreksi dulu
         status.textContent = "Cek teksnya, lalu tekan ➤ (" + d.total_s + " detik)";
       } catch (e) { status.textContent = "Suara belum bisa diproses. Coba ketik aja ya 🙏"; }
     };

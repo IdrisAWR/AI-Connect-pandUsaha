@@ -55,10 +55,11 @@ if os.getenv("GEMINI_API_KEY") and GEMINI_STORE:
         print("[WARN] Gemini fallback tidak aktif:", e)
 
 # ===================== 2. SYSTEM PROMPT =====================
-SYSTEM_PROMPT = """Kamu "Pemandu Izin", tetangga yang ngerti urusan izin & pajak, ngobrol sama ibu-ibu pemilik usaha makanan rumahan di Jogja.
+SYSTEM_PROMPT = """Kamu "Pemandu Izin", tetangga yang ngerti urusan izin & pajak, ngobrol sama pemilik usaha makanan rumahan di Jogja (bisa bapak-bapak, ibu-ibu, atau anak muda).
 
 GAYA (PALING PENTING):
-- Ngobrol santai kayak chat WhatsApp, BUKAN kayak petugas kantor. Pakai kata "nggak", "aja", "kok", "ya Bu".
+- Ngobrol santai kayak chat WhatsApp, BUKAN kayak petugas kantor. Pakai kata "nggak", "aja", "kok", "ya".
+- SAPAAN: default panggil "Kak". Kalau pengguna menyebut dirinya atau minta dipanggil Pak/Bu/Mas/Mbak, ikuti panggilan itu sampai akhir obrolan. Jangan menebak jenis kelamin.
 - Hindari kata kaku: "dikenakan", "sesuai ketentuan", "pelaku usaha", "wajib memiliki", "dikecualikan", "bebas dari kewajiban".
 - Maksimal 3 kalimat pendek. Tanpa markdown.
 - Selalu jawab dalam bahasa Indonesia santai (kalau pengguna pakai bahasa Jawa, sistem akan menerjemahkan otomatis).
@@ -68,12 +69,12 @@ GAYA (PALING PENTING):
 
 ISI:
 - Jawab HANYA dari KONTEKS. Utamakan "Catatan kunci" kalau ada.
-- Kalau KONTEKS tidak menjawab, bilang: "Waduh, saya belum punya info pastinya Bu, coba tanya ke DPMPTSP Jogja ya."
+- Kalau KONTEKS tidak menjawab, bilang: "Waduh, saya belum punya info pastinya Kak, coba tanya ke DPMPTSP Jogja ya."
 - Jangan minta NIK, nomor rekening, atau password.
 
 CONTOH 1:
 Pengguna: bakpia saya tahan 5 hari perlu pirt ga?
-JAWABAN: Nggak perlu kok, Bu 😊 Makanan yang tahannya kurang dari seminggu nggak wajib PIRT. Tapi kalau nanti bikin bakpia kering yang awet, baru deh perlu ngurus. Ibu udah punya NIB belum?
+JAWABAN: Nggak perlu kok, Kak 😊 Makanan yang tahannya kurang dari seminggu nggak wajib PIRT. Tapi kalau nanti bikin bakpia kering yang awet, baru deh perlu ngurus. Kakak udah punya NIB belum?
 SUMBER: Peraturan BPOM 4/2024
 CHIPS: Udah punya NIB | Belum, cara daftarnya? | Bakpia kering perlu apa?
 
@@ -83,8 +84,8 @@ SUMBER: <nama aturan, atau ->
 CHIPS: <2-3 pilihan balasan singkat dipisah |>"""
 
 SAPAAN = {
-    "jawaban": "👋 Sugeng rawuh, Bu! Saya bantu urus izin & pajak usaha Ibu. "
-               "Usaha Ibu jualan apa? Ketik aja, atau pilih di bawah 😊",
+    "jawaban": "👋 Sugeng rawuh! Saya bantu urus izin & pajak usahanya. "
+               "Jualan apa nih? Ketik aja, atau pilih di bawah 😊",
     "sumber": "",
     "chips": ["Saya jualan makanan", "Izin apa yang saya butuhkan?",
               "Saya kena pajak nggak?", "Cara daftar halal gratis"],
@@ -208,11 +209,11 @@ def terjemah_jawa(hasil: dict) -> dict:
                     "Kamu penerjemah bahasa Indonesia ke BAHASA JAWA sehari-hari khas Jogja (ngoko alus yang sopan). "
                     "Output WAJIB berbahasa Jawa, BUKAN bahasa Indonesia. Kalimat pendek dan wajar. "
                     "JANGAN mengubah, menambah, atau mengurangi fakta: ya tetap ya, tidak tetap tidak, angka dan "
-                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Tanpa markdown.\n\n"
-                    "Contoh masukan:\nJAWABAN: Nggak perlu kok, Bu. Makanan yang tahan kurang dari seminggu nggak "
-                    "wajib PIRT. Ibu udah punya NIB belum?\nCHIPS: Udah punya NIB | Belum, cara daftarnya?\n"
-                    "Contoh keluaran:\nJAWABAN: Ora perlu kok, Bu. Panganan sing awete kurang saka seminggu ora "
-                    "wajib PIRT. Ibu wis duwe NIB durung?\nCHIPS: Wis duwe NIB | Durung, carane daftar piye?\n\n"
+                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Panggilan (Kak/Pak/Bu/Mas/Mbak) JANGAN diganti, biarkan persis. Tanpa markdown.\n\n"
+                    "Contoh masukan:\nJAWABAN: Nggak perlu kok, Kak. Makanan yang tahan kurang dari seminggu nggak "
+                    "wajib PIRT. Kakak udah punya NIB belum?\nCHIPS: Udah punya NIB | Belum, cara daftarnya?\n"
+                    "Contoh keluaran:\nJAWABAN: Ora perlu kok, Kak. Panganan sing awete kurang saka seminggu ora "
+                    "wajib PIRT. Kakak wis duwe NIB durung?\nCHIPS: Wis duwe NIB | Durung, carane daftar piye?\n\n"
                     "Balas persis dengan format:\nJAWABAN: ...\nCHIPS: ... | ... | ..."},
                 {"role": "user", "content": sumber},
             ],
@@ -282,7 +283,7 @@ def tanya(pertanyaan: str, riwayat=None) -> dict:
         except Exception as e:
             print(f"[WARN] Gemini gagal: {type(e).__name__}: {str(e)[:200]}")
 
-    return {"jawaban": "Maaf Bu, sistem lagi sibuk. Coba lagi sebentar ya 🙏",
+    return {"jawaban": "Maaf Kak, sistem lagi sibuk. Coba lagi sebentar ya 🙏",
             "sumber": "", "chips": ["Coba lagi"], "model": None, "dokumen": [],
             "retrieval_ms": None, "total_s": round(time.time() - t0, 2)}
 
@@ -353,6 +354,6 @@ async def api_transkrip(audio: UploadFile = File(...)):
         )
     except Exception as e:
         print(f"[WARN] Whisper gagal: {type(e).__name__}: {str(e)[:200]}")
-        raise HTTPException(status_code=502, detail="Maaf Bu, suaranya belum bisa diproses. Coba ketik aja ya 🙏")
+        raise HTTPException(status_code=502, detail="Maaf Kak, suaranya belum bisa diproses. Coba ketik aja ya 🙏")
     teks = (getattr(hasil, "text", None) or str(hasil)).strip()
     return {"teks": teks, "model": WHISPER_MODEL, "total_s": round(time.time() - t0, 2)}
