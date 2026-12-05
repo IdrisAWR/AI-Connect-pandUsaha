@@ -1,0 +1,6 @@
+# Jangan pernah upload API key
+.env
+__pycache__/
+*.pyc
+# Index FAISS tidak dipakai lagi (diganti embeddings.npy)
+rag_index/faiss.index
