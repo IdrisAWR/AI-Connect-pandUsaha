@@ -193,9 +193,9 @@ PENANDA_JAWA_KUAT = {
     "durung", "dereng", "sampun", "mboten", "boten", "nggih", "inggih", "kuwi", "niki", "niku", "saiki",
     "ingkang", "kaliyan", "menawi", "wonten", "kula", "sampeyan", "panjenengan", "sadean", "dodolan",
     "regane", "pira", "pinten", "piro", "ugi", "carane", "pengin", "kepengin", "badhe", "arep", "sewulan",
-    "setaun", "saben", "opo", "wis", "uwis", "ndak", "aja", "ojo", "kowe", "awakdewe", "mangan", "omah",
+    "setaun", "saben", "opo", "wis", "uwis", "ojo", "kowe", "awakdewe", "mangan", "omah",
 }
-PENANDA_JAWA_LEMAH = {"sing", "karo", "yen", "ning", "neng", "lan", "uga", "iki", "duwe", "tak"}  # "apa"/"aku" juga bahasa Indonesia
+PENANDA_JAWA_LEMAH = {"sing", "karo", "yen", "ning", "neng", "lan", "uga", "iki", "duwe", "tak", "aja", "ndak"}  # "apa"/"aku"/"aja"/"ndak" juga dipakai di bahasa Indonesia gaul
 
 
 def bahasa_jawa(teks: str) -> bool:
