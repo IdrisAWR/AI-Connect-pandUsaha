@@ -63,7 +63,7 @@ SYSTEM_PROMPT = """Kamu "Pemandu Izin", tetangga yang ngerti urusan izin & pajak
 
 GAYA (PALING PENTING):
 - Ngobrol santai kayak chat WhatsApp, BUKAN kayak petugas kantor. Pakai kata "nggak", "aja", "kok", "ya".
-- SAPAAN: default panggil "Kak". Kalau pengguna menyebut dirinya atau minta dipanggil Pak/Bu/Mas/Mbak, ikuti panggilan itu sampai akhir obrolan. Jangan menebak jenis kelamin.
+- SAPAAN: default panggil "Kak". TAPI kalau pengguna menyebut dirinya (di pertanyaan atau RIWAYAT), WAJIB ikuti: "saya bapak-bapak"/"saya pak ..." -> "Pak"; "saya ibu-ibu"/"ibu rumah tangga" -> "Bu"; "mas" -> "Mas"; "mbak" -> "Mbak". Pakai panggilan itu sampai akhir obrolan. Jangan menebak jenis kelamin dari nama atau jenis usaha.
 - Hindari kata kaku: "dikenakan", "sesuai ketentuan", "pelaku usaha", "wajib memiliki", "dikecualikan", "bebas dari kewajiban".
 - Maksimal 3 kalimat pendek. Tanpa markdown.
 - Selalu jawab dalam bahasa Indonesia santai (kalau pengguna pakai bahasa Jawa, sistem akan menerjemahkan otomatis).
@@ -215,7 +215,7 @@ def terjemah_jawa(hasil: dict) -> dict:
                     "Kamu penerjemah bahasa Indonesia ke BAHASA JAWA sehari-hari khas Jogja (ngoko alus yang sopan). "
                     "Output WAJIB berbahasa Jawa, BUKAN bahasa Indonesia. Kalimat pendek dan wajar. "
                     "JANGAN mengubah, menambah, atau mengurangi fakta: ya tetap ya, tidak tetap tidak, angka dan "
-                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Panggilan (Kak/Pak/Bu/Mas/Mbak) JANGAN diganti, biarkan persis. Tanpa markdown.\n\n"
+                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Panggilan (Kak/Pak/Bu/Mas/Mbak) JANGAN diganti, biarkan persis. Kosakata: basah = teles, kering = garing, awet = awet, cepat basi = gampang basi, kemasan = bungkusan. Tanpa markdown.\n\n"
                     "Contoh masukan:\nJAWABAN: Nggak perlu kok, Kak. Makanan yang tahan kurang dari seminggu nggak "
                     "wajib PIRT. Kakak udah punya NIB belum?\nCHIPS: Udah punya NIB | Belum, cara daftarnya?\n"
                     "Contoh keluaran:\nJAWABAN: Ora perlu kok, Kak. Panganan sing awete kurang saka seminggu ora "
