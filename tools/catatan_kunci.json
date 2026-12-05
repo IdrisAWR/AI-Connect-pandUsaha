@@ -15,12 +15,24 @@
   "aturan": "PP 42/2024",
   "hal": "-",
   "izin": "HALAL",
-  "teks": "Catatan kunci halal: Daftar sertifikat halal lewat ptsp.halal.go.id (bisa lewat HP), didampingi Pendamping Proses Produk Halal (PPH). Usaha mikro dan kecil yang produknya sederhana dan bahannya sudah jelas halal bisa lewat jalur self-declare yang gratis Rp0 (kuota program SEHATI). Jalur reguler untuk UMK sekitar Rp650.000. Siapkan NIB, KTP, daftar bahan beserta merek atau produsennya, dan alur cara pembuatan. Jalur self-declare: verifikasi pendamping paling lama 10 hari kerja, sidang fatwa paling lama 1 hari kerja. Masa berlaku sertifikat halal: seumur hidup, tidak ada batas tahun dan tidak perlu diperpanjang, selama tidak ada perubahan bahan atau cara produksi; kalau ganti bahan atau resep wajib lapor. Setelah terbit, pasang logo Halal Indonesia di kemasan."
+  "teks": "Catatan kunci halal: Daftar sertifikat halal lewat ptsp.halal.go.id (bisa lewat HP), didampingi Pendamping Proses Produk Halal (PPH). Usaha mikro dan kecil yang produknya sederhana dan bahannya sudah jelas halal bisa lewat jalur self-declare yang gratis Rp0 (kuota program SEHATI). Jalur reguler untuk UMK sekitar Rp650.000. Siapkan NIB, KTP, daftar bahan beserta merek atau produsennya, dan alur cara pembuatan. Jalur self-declare: verifikasi pendamping paling lama 10 hari kerja, sidang fatwa paling lama 1 hari kerja. Sertifikat halal berlaku sampai kapan? Masa berlaku sertifikat halal: seumur hidup, tidak ada batas tahun dan tidak perlu diperpanjang, selama tidak ada perubahan bahan atau cara produksi; kalau ganti bahan atau resep wajib lapor. Setelah terbit, pasang logo Halal Indonesia di kemasan."
  },
  {
   "aturan": "Peraturan BPOM 4/2024",
   "hal": "-",
   "izin": "PIRT",
   "teks": "Catatan kunci cara urus PIRT: Produk olahan rumahan dalam kemasan yang tahan 7 hari atau lebih di suhu ruang perlu SPP-IRT, contohnya keripik, peyek, sambal botol, kue kering, bakpia kering, kopi bubuk, sirup, dan racikan minuman kering seperti wedang uwuh kemasan. Makanan basah yang cepat basi dan makanan beku tidak masuk PIRT. Syaratnya produksi di rumah tinggal, alat manual atau semi otomatis, dan sudah punya NIB. Daftar lewat oss.go.id lalu lanjut ke sppirt.pom.go.id, pendaftarannya gratis Rp0. Siapkan NIB, data produk, dan rancangan label. Sertifikat bisa terbit paling lama 1 hari setelah data lengkap, lalu dalam 3 bulan wajib ikut Penyuluhan Keamanan Pangan (PKP) dan pemeriksaan dapur oleh Dinas Kesehatan; biaya PKP dan cek sarana tergantung daerah (kira-kira Rp0 sampai Rp300.000). SPP-IRT berlaku 5 tahun, perpanjang paling lambat 1 bulan sebelum habis. Ganti nama usaha, alamat, jenis kemasan, atau resep yang mengubah jenis produk wajib daftar SPP-IRT baru."
+ },
+ {
+  "aturan": "PP 55/2022 & PP 20/2026",
+  "hal": "-",
+  "izin": "PAJAK",
+  "teks": "Catatan kunci pajak UMKM: Pajak UMKM pakai PPh final 0,5% dari omzet (peredaran bruto), bukan dari laba. Untuk wajib pajak orang pribadi, omzet sampai Rp500 juta setahun tidak kena pajak; yang dikenai 0,5% hanya bagian omzet di atas Rp500 juta. Contoh: omzet Rp1 miliar setahun, yang kena pajak Rp1 miliar dikurangi Rp500 juta = Rp500 juta, jadi pajaknya 0,5% x Rp500 juta = Rp2,5 juta setahun. Contoh lain: omzet Rp300 juta setahun tidak kena pajak sama sekali. Tarif 0,5% berlaku untuk omzet sampai Rp4,8 miliar setahun; menurut PP 20/2026 untuk orang pribadi dan PT Perorangan tidak ada batas waktu lagi. Pajak dihitung dan disetor per bulan dari omzet bulan itu (setelah omzet setahun lewat Rp500 juta), paling lambat tanggal 15 bulan berikutnya, lewat e-Billing atau Coretax DJP. Perlu NPWP; sekarang NIK di KTP bisa dipakai sebagai NPWP."
+ },
+ {
+  "aturan": "Peraturan BPOM 4/2024",
+  "hal": "-",
+  "izin": "BPOM",
+  "teks": "Catatan kunci makanan beku dan BPOM: Makanan beku (frozen food seperti dimsum, nugget, bakso beku), produk yang harus disimpan dingin, dan produk berisiko tinggi tidak bisa didaftarkan PIRT. Artinya bukan bebas izin: produk itu harus punya izin edar BPOM MD, yang syarat dapurnya lebih ketat dan diurus lewat e-reg.pom.go.id, bisa konsultasi dulu ke Balai Besar POM Yogyakarta. Kalau makanan beku dijual langsung habis tanpa kemasan berlabel, tetap wajib NIB."
  }
 ]
