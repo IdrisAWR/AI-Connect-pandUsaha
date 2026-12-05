@@ -5,6 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <link rel="icon" href="/favicon.ico">
+        <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <meta name="theme-color" content="#080d1c">
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 

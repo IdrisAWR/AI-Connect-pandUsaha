@@ -69,6 +69,15 @@ ngrok http 8000
 
 Bagikan alamat `https://...` yang tampil. Pastikan `APP_DEBUG=false` di `.env` selama aplikasi terbuka ke internet.
 
+## Memasang sebagai aplikasi (PWA)
+
+Butuh `https` (misalnya lewat ngrok) atau `localhost`, dan aset hasil `npm run build`.
+
+* **Android / desktop Chrome atau Edge:** menu browser, lalu "Instal aplikasi" atau "Tambahkan ke layar utama".
+* **iPhone (Safari):** tombol Bagikan, lalu "Tambahkan ke Layar Utama".
+
+Tanpa internet aplikasi hanya menampilkan halaman "Tidak ada koneksi"; chat tidak disimpan di perangkat.
+
 ## Pengujian
 
 ```bash

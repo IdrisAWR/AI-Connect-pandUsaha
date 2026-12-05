@@ -23,3 +23,8 @@ createInertiaApp({
         color: '#eaa11b',
     },
 });
+
+// Skipped in dev so a cached build never hides code changes.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(console.warn);
+}

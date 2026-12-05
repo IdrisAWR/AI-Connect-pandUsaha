@@ -2,6 +2,7 @@ import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import VoiceButton from '@/components/voice-button';
 import { t } from '@/lib/i18n';
+import { linkify } from '@/lib/linkify';
 import { cn } from '@/lib/utils';
 import { type Greeting, type Message, type SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/react';
@@ -185,14 +186,32 @@ function Bubble({ message }: { message: Message }) {
             >
                 <p className="whitespace-pre-line">
                     <span className="sr-only">{user ? t('Kamu: ') : 'Pandu: '}</span>
-                    {message.text}
+                    {user ? message.text : <Linked text={message.text} />}
                 </p>
                 {message.source && (
                     <p className="text-muted-foreground mt-2 text-xs">
-                        {t('Sumber')}: {message.source}
+                        {t('Sumber')}: <Linked text={message.source} />
                     </p>
                 )}
             </div>
         </div>
+    );
+}
+
+function Linked({ text }: { text: string }) {
+    return linkify(text).map((part, i) =>
+        part.href ? (
+            <a
+                key={i}
+                href={part.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary font-medium break-all underline underline-offset-4"
+            >
+                {part.text}
+            </a>
+        ) : (
+            part.text
+        ),
     );
 }
