@@ -42,7 +42,11 @@ TOP_K = 6
 # Urutan model: utama → cadangan
 GROQ_MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+# Bisa lebih dari 1 kunci Groq (akun berbeda = jatah rate limit berbeda).
+# GROQ_API_KEY wajib, GROQ_API_KEY_2 / _3 opsional sebagai cadangan otomatis.
+GROQ_CLIENTS = [Groq(api_key=k) for k in
+                (os.getenv("GROQ_API_KEY"), os.getenv("GROQ_API_KEY_2"), os.getenv("GROQ_API_KEY_3")) if k]
+groq_client = GROQ_CLIENTS[0]  # dipakai untuk terjemahan & transkrip (dengan cadangan di bawah)
 
 # Cadangan terakhir: Gemini File Search (opsional, hanya aktif kalau env-nya diisi)
 GEMINI_STORE = os.getenv("GEMINI_STORE_NAME")
@@ -240,10 +244,11 @@ def tanya(pertanyaan: str, riwayat=None) -> dict:
                   f"Pertanyaan: {pertanyaan}")
     t_retrieval = time.time() - t0
 
-    for model in GROQ_MODELS:
+    # Urutan coba: model terbaik di semua kunci dulu, baru turun ke model cadangan
+    for model, (ki, client) in ((m, kc) for m in GROQ_MODELS for kc in enumerate(GROQ_CLIENTS, 1)):
         try:
             extra = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}
-            resp = groq_client.chat.completions.create(
+            resp = client.chat.completions.create(
                 model=model,
                 messages=[{"role": "system", "content": SYSTEM_PROMPT},
                           {"role": "user", "content": pesan_user}],
@@ -255,6 +260,7 @@ def tanya(pertanyaan: str, riwayat=None) -> dict:
             hasil = pecah_jawaban(resp.choices[0].message.content)
             hasil.update({
                 "model": model,
+                "kunci": ki,
                 "dokumen": sorted({label_sumber(c) for c in potongan}),
                 "retrieval_ms": round(t_retrieval * 1000),
                 "total_s": round(time.time() - t0, 2),
@@ -264,7 +270,7 @@ def tanya(pertanyaan: str, riwayat=None) -> dict:
                 hasil["total_s"] = round(time.time() - t0, 2)
             return hasil
         except Exception as e:
-            print(f"[WARN] {model} gagal: {type(e).__name__}: {str(e)[:200]}")
+            print(f"[WARN] {model} (kunci {ki}) gagal: {type(e).__name__}: {str(e)[:200]}")
 
     # Cadangan terakhir: Gemini File Search
     if gemini_client:
@@ -305,7 +311,7 @@ class TanyaRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "chunks": len(CHUNKS), "models": GROQ_MODELS,
+    return {"status": "ok", "chunks": len(CHUNKS), "models": GROQ_MODELS, "jumlah_kunci": len(GROQ_CLIENTS),
             "gemini_fallback": bool(gemini_client)}
 
 
@@ -344,16 +350,20 @@ async def api_transkrip(audio: UploadFile = File(...)):
     if len(isi) > 20 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="file audio terlalu besar (maks 20 MB)")
     t0 = time.time()
-    try:
-        hasil = groq_client.audio.transcriptions.create(
-            file=(audio.filename or "voice.webm", isi),
-            model=WHISPER_MODEL,
-            prompt="Percakapan pemilik UMKM makanan di Jogja soal izin usaha: NIB, PIRT, SPP-IRT, "
-                   "sertifikat halal, BPOM, merek, pajak, omzet. Bisa campur bahasa Jawa.",
-            temperature=0,
-        )
-    except Exception as e:
-        print(f"[WARN] Whisper gagal: {type(e).__name__}: {str(e)[:200]}")
+    hasil = None
+    for ki, client in enumerate(GROQ_CLIENTS, 1):   # coba kunci cadangan kalau kunci utama kena limit
+        try:
+            hasil = client.audio.transcriptions.create(
+                file=(audio.filename or "voice.webm", isi),
+                model=WHISPER_MODEL,
+                prompt="Percakapan pemilik UMKM makanan di Jogja soal izin usaha: NIB, PIRT, SPP-IRT, "
+                       "sertifikat halal, BPOM, merek, pajak, omzet. Bisa campur bahasa Jawa.",
+                temperature=0,
+            )
+            break
+        except Exception as e:
+            print(f"[WARN] Whisper (kunci {ki}) gagal: {type(e).__name__}: {str(e)[:200]}")
+    if hasil is None:
         raise HTTPException(status_code=502, detail="Maaf Kak, suaranya belum bisa diproses. Coba ketik aja ya 🙏")
     teks = (getattr(hasil, "text", None) or str(hasil)).strip()
     return {"teks": teks, "model": WHISPER_MODEL, "total_s": round(time.time() - t0, 2)}

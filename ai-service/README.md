@@ -120,7 +120,7 @@ Pakai `Dockerfile.railway` (versi ringan, mode BM25 saja, tanpa PyTorch).
 | Setting | Nilai |
 |---|---|
 | Root Directory | `ai-service` |
-| Variables | `GROQ_API_KEY` (rahasia), `RAILWAY_DOCKERFILE_PATH=Dockerfile.railway` |
+| Variables | `GROQ_API_KEY` (rahasia), opsional `GROQ_API_KEY_2` / `GROQ_API_KEY_3` (kunci cadangan dari akun Groq lain), `RAILWAY_DOCKERFILE_PATH=Dockerfile.railway` |
 | Networking | Generate Domain (port sesuai variabel `PORT` dari Railway) |
 
 ## Deploy ke Render (gratis, mode ringan)
