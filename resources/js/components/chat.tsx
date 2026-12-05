@@ -1,0 +1,160 @@
+import Logo from '@/components/logo';
+import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { type Message } from '@/types';
+import { router } from '@inertiajs/react';
+import { ArrowUp, LoaderCircle } from 'lucide-react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+
+const suggestions = ['Saya belum punya NIB', 'Saya bingung mengurus izin usaha', 'Saya belum paham pajak usaha', 'Saya punya masalah dengan dokumen'];
+
+interface ChatProps {
+    messages: Message[];
+    /** Where new messages and retries are posted. */
+    url: string;
+    error?: string;
+    /** Called instead of sending when the guest quota is used up. */
+    onBlocked?: () => void;
+    /** Rendered after the conversation. */
+    children?: ReactNode;
+    footer: ReactNode;
+}
+
+export default function Chat({ messages, url, error, onBlocked, children, footer }: ChatProps) {
+    const [text, setText] = useState('');
+    const [pending, setPending] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const bottom = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (messages.length || busy) bottom.current?.scrollIntoView({ block: 'end' });
+    }, [messages.length, busy]);
+
+    const post = (value: string | null) => {
+        if (busy) return;
+        if (value !== null && onBlocked) return onBlocked();
+
+        router.post(url, value === null ? {} : { text: value }, {
+            preserveScroll: true,
+            preserveState: true,
+            onStart: () => {
+                setBusy(true);
+                setPending(value);
+                setText('');
+            },
+            // A validation error means the message was not stored, so give it back.
+            onError: (errors) => !errors.ai && value && setText(value),
+            onFinish: () => {
+                setBusy(false);
+                setPending(null);
+            },
+        });
+    };
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (text.trim()) post(text);
+    };
+
+    // Hide the optimistic bubble once the server copy has arrived.
+    const showPending = pending !== null && messages.at(-1)?.text !== pending;
+    const awaitingReply = messages.at(-1)?.role === 'user';
+
+    return (
+        <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4">
+            <div className="flex flex-1 flex-col gap-6 py-6" aria-live="polite">
+                {messages.length === 0 && pending === null && (
+                    <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
+                        <Logo className="size-24" />
+                        <h1 className="font-serif text-2xl font-semibold md:text-3xl">{t('Apa yang ingin kamu selesaikan?')}</h1>
+                        <div className="grid w-full max-w-xl gap-2 sm:grid-cols-2">
+                            {suggestions.map((suggestion) => (
+                                <button
+                                    key={suggestion}
+                                    type="button"
+                                    onClick={() => post(t(suggestion))}
+                                    className="bg-card hover:border-primary rounded-xl border p-4 text-left text-sm transition-colors"
+                                >
+                                    {t(suggestion)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {messages.map((message, i) => (
+                    <Bubble key={i} message={message} />
+                ))}
+                {showPending && <Bubble message={{ role: 'user', text: pending }} />}
+
+                {busy && (
+                    <p className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <LoaderCircle className="size-4 animate-spin" />
+                        {t('Pandu sedang menyiapkan jawaban...')}
+                    </p>
+                )}
+
+                {error && (
+                    <p role="alert" className="text-destructive text-sm">
+                        {error}
+                    </p>
+                )}
+                {awaitingReply && !busy && (
+                    <Button variant="outline" size="sm" className="self-start" onClick={() => post(null)}>
+                        {t('Coba minta jawaban lagi')}
+                    </Button>
+                )}
+
+                {children}
+                <div ref={bottom} />
+            </div>
+
+            <div className="bg-background sticky bottom-0 space-y-2 pt-2 pb-4">
+                <form onSubmit={submit} className="bg-card border-input focus-within:border-primary flex items-end gap-2 rounded-2xl border p-2">
+                    <label htmlFor="composer" className="sr-only">
+                        {t('Pesan untuk Pandu')}
+                    </label>
+                    <textarea
+                        id="composer"
+                        rows={2}
+                        maxLength={1000}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                e.currentTarget.form?.requestSubmit();
+                            }
+                        }}
+                        placeholder={t('Ceritakan kendala usahamu...')}
+                        className="flex-1 resize-none bg-transparent px-2 py-1 text-base outline-hidden md:text-sm"
+                    />
+                    <Button type="submit" size="icon" aria-label={t('Kirim')} disabled={busy || !text.trim()}>
+                        <ArrowUp strokeWidth={2} />
+                    </Button>
+                </form>
+                <div className="text-muted-foreground text-center text-xs leading-relaxed">{footer}</div>
+            </div>
+        </div>
+    );
+}
+
+function Bubble({ message }: { message: Message }) {
+    const user = message.role === 'user';
+
+    return (
+        <div className={cn('flex gap-3', user && 'justify-end')}>
+            {!user && <Logo className="mt-1 size-8 shrink-0" />}
+            <p
+                className={cn(
+                    'min-w-0 text-sm leading-relaxed break-words whitespace-pre-line',
+                    user ? 'bg-secondary max-w-[85%] rounded-2xl px-4 py-3' : 'flex-1 py-2',
+                )}
+            >
+                <span className="sr-only">{user ? t('Kamu: ') : 'Pandu: '}</span>
+                {message.text}
+            </p>
+        </div>
+    );
+}

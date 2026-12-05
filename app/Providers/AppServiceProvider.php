@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
+
+        // The 3-message quota lives in the session, so clearing cookies resets it; the IP cap bounds the cost.
+        RateLimiter::for('guest-chat', fn (Request $request) => [
+            Limit::perMinute(6)->by('minute:'.$request->ip()),
+            Limit::perDay(30)->by('day:'.$request->ip()),
+        ]);
+
+        // Covers both login and registration: a guest conversation follows them into the account.
+        Event::listen(function (Login $event) {
+            if ($messages = session()->pull('guest_messages')) {
+                session()->put('resume_consultation', $event->user->consultations()->create(['messages' => $messages])->id);
+            }
+        });
+    }
+}

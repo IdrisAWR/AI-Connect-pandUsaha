@@ -1,0 +1,21 @@
+import LegalPage from './page';
+
+export default function Privacy() {
+    return (
+        <LegalPage
+            title="Kebijakan Privasi"
+            sections={[
+                ['Data yang disimpan', 'Nama, nama usaha, email, kata sandi dalam bentuk hash, jawaban konsultasi, ringkasan, dan pesanmu.'],
+                [
+                    'Pemrosesan oleh AI',
+                    'Jawaban konsultasi dan pesanmu dikirim ke layanan AI Groq untuk menyusun ringkasan dan balasan. Jangan menuliskan NIK, NPWP, kata sandi, atau OTP.',
+                ],
+                [
+                    'Tanpa akun',
+                    'Tiga pesan pertama bisa dikirim tanpa akun dan disimpan sementara di sesi browser. Jika kamu lalu daftar atau masuk, percakapan itu dipindahkan ke akunmu.',
+                ],
+                ['Penghapusan', 'Kamu bisa menghapus setiap percakapan, atau menghapus akun beserta seluruh percakapan lewat Pengaturan.'],
+            ]}
+        />
+    );
+}
