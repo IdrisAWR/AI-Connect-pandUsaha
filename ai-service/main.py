@@ -44,7 +44,7 @@ GROQ_MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 
 # Bisa lebih dari 1 kunci Groq (akun berbeda = jatah rate limit berbeda).
 # GROQ_API_KEY wajib, GROQ_API_KEY_2 / _3 opsional sebagai cadangan otomatis.
-GROQ_CLIENTS = [Groq(api_key=k) for k in
+GROQ_CLIENTS = [Groq(api_key=k, max_retries=0) for k in  # max_retries=0: kalau kena limit langsung pindah kunci, jangan nunggu
                 (os.getenv("GROQ_API_KEY"), os.getenv("GROQ_API_KEY_2"), os.getenv("GROQ_API_KEY_3")) if k]
 groq_client = GROQ_CLIENTS[0]  # dipakai untuk terjemahan & transkrip (dengan cadangan di bawah)
 
