@@ -1,0 +1,16 @@
+# Versi dikunci sesuai yang terbukti jalan di laptop Windows Qiblatt (5 Des 2026)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+fastapi==0.115.12          # versi baru bentrok dengan opentelemetry (error get_logger)
+starlette==0.46.2
+uvicorn[standard]
+python-dotenv
+python-multipart           # untuk upload file suara di /transkrip
+pydantic>=2
+groq
+rank_bm25
+transformers<5             # versi 5 butuh paket "kernels" yang DLL-nya diblok Windows
+sentence-transformers<5
+numpy
+google-genai               # opsional, hanya untuk cadangan Gemini
+# faiss-cpu sengaja tidak dipakai: DLL-nya diblok Windows Application Control, diganti numpy

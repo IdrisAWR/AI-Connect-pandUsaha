@@ -1,0 +1,358 @@
+# main.py — Microservice RAG "Pemandu Izin"
+# Hybrid retrieval lokal (BM25 + FAISS) + generation via Groq (Qwen), fallback gpt-oss lalu Gemini (opsional)
+#
+# Jalankan lokal:
+#   pip install -r requirements.txt
+#   uvicorn main:app --host 0.0.0.0 --port 8000
+#
+# Struktur folder:
+#   main.py
+#   requirements.txt
+#   .env                 ← GROQ_API_KEY=..., (opsional) GEMINI_API_KEY=..., GEMINI_STORE_NAME=...
+#   rag_index/chunks.json
+#   rag_index/faiss.index
+
+import json
+import os
+import re
+import time
+from typing import List, Optional
+
+import numpy as np                             # vektor makna disimpan sebagai matriks numpy (tanpa FAISS)
+from dotenv import load_dotenv                 # baca file .env
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from groq import Groq                          # LLM via Groq
+from pydantic import BaseModel
+from rank_bm25 import BM25Okapi                # cari berdasarkan kecocokan kata
+try:
+    from sentence_transformers import SentenceTransformer  # ubah teks jadi vektor makna
+except Exception as e:                                     # contoh: DLL diblok Windows Application Control
+    SentenceTransformer = None
+    print(f"[INIT] sentence-transformers tidak bisa dimuat ({type(e).__name__}) → mode BM25 saja")
+
+load_dotenv()
+
+# ===================== 1. KONFIGURASI =====================
+INDEX_DIR = os.getenv("INDEX_DIR", "rag_index")
+EMB_MODEL_NAME = "intfloat/multilingual-e5-small"   # HARUS sama dengan yang dipakai di Colab
+TOP_K = 6
+
+# Urutan model: utama → cadangan
+GROQ_MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+
+groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+# Cadangan terakhir: Gemini File Search (opsional, hanya aktif kalau env-nya diisi)
+GEMINI_STORE = os.getenv("GEMINI_STORE_NAME")
+gemini_client = None
+if os.getenv("GEMINI_API_KEY") and GEMINI_STORE:
+    try:
+        from google import genai
+        gemini_client = genai.Client()
+    except Exception as e:
+        print("[WARN] Gemini fallback tidak aktif:", e)
+
+# ===================== 2. SYSTEM PROMPT =====================
+SYSTEM_PROMPT = """Kamu "Pemandu Izin", tetangga yang ngerti urusan izin & pajak, ngobrol sama ibu-ibu pemilik usaha makanan rumahan di Jogja.
+
+GAYA (PALING PENTING):
+- Ngobrol santai kayak chat WhatsApp, BUKAN kayak petugas kantor. Pakai kata "nggak", "aja", "kok", "ya Bu".
+- Hindari kata kaku: "dikenakan", "sesuai ketentuan", "pelaku usaha", "wajib memiliki", "dikecualikan", "bebas dari kewajiban".
+- Maksimal 3 kalimat pendek. Tanpa markdown.
+- Selalu jawab dalam bahasa Indonesia santai (kalau pengguna pakai bahasa Jawa, sistem akan menerjemahkan otomatis).
+- SELALU akhiri JAWABAN dengan 1 pertanyaan pendek buat mancing langkah berikutnya.
+- Perhatikan RIWAYAT CHAT. Jangan tanya ulang hal yang sudah dijawab pengguna.
+- Kalau pengguna cuma menjawab pertanyaanmu (misal "Bakso" atau "3 juta"), itu BUKAN pertanyaan baru: gabungkan dengan riwayat lalu kasih saran izin yang paling mendesak.
+
+ISI:
+- Jawab HANYA dari KONTEKS. Utamakan "Catatan kunci" kalau ada.
+- Kalau KONTEKS tidak menjawab, bilang: "Waduh, saya belum punya info pastinya Bu, coba tanya ke DPMPTSP Jogja ya."
+- Jangan minta NIK, nomor rekening, atau password.
+
+CONTOH 1:
+Pengguna: bakpia saya tahan 5 hari perlu pirt ga?
+JAWABAN: Nggak perlu kok, Bu 😊 Makanan yang tahannya kurang dari seminggu nggak wajib PIRT. Tapi kalau nanti bikin bakpia kering yang awet, baru deh perlu ngurus. Ibu udah punya NIB belum?
+SUMBER: Peraturan BPOM 4/2024
+CHIPS: Udah punya NIB | Belum, cara daftarnya? | Bakpia kering perlu apa?
+
+FORMAT OUTPUT (WAJIB):
+JAWABAN: <maks 3 kalimat, diakhiri 1 pertanyaan>
+SUMBER: <nama aturan, atau ->
+CHIPS: <2-3 pilihan balasan singkat dipisah |>"""
+
+SAPAAN = {
+    "jawaban": "👋 Sugeng rawuh, Bu! Saya bantu urus izin & pajak usaha Ibu. "
+               "Usaha Ibu jualan apa? Ketik aja, atau pilih di bawah 😊",
+    "sumber": "",
+    "chips": ["Saya jualan makanan", "Izin apa yang saya butuhkan?",
+              "Saya kena pajak nggak?", "Cara daftar halal gratis"],
+}
+
+# ===================== 3. LOAD INDEX (sekali saat server nyala) =====================
+print("[INIT] Load index...")
+with open(os.path.join(INDEX_DIR, "chunks.json"), encoding="utf-8") as f:
+    CHUNKS = json.load(f)
+# Vektor makna (hasil export dari index FAISS di Colab). Cuma 1.504 vektor, jadi cukup numpy:
+# cari mirip = perkalian matriks biasa, tetap cepat (milidetik).
+VEKTOR = np.load(os.path.join(INDEX_DIR, "embeddings.npy")).astype("float32")
+assert len(VEKTOR) == len(CHUNKS), "Jumlah chunk dan vektor tidak sama — export ulang dari Colab!"
+
+
+def tokenisasi(s: str) -> List[str]:
+    return re.findall(r"\w+", s.lower())
+
+
+BM25 = BM25Okapi([tokenisasi(c["teks"]) for c in CHUNKS])
+EMB_MODEL = None
+if SentenceTransformer is not None and os.getenv("BM25_ONLY") != "1":
+    try:
+        EMB_MODEL = SentenceTransformer(EMB_MODEL_NAME)
+    except Exception as e:
+        print(f"[INIT] Model embedding gagal dimuat ({type(e).__name__}: {str(e)[:120]}) → mode BM25 saja")
+print(f"[INIT] Siap: {len(CHUNKS)} chunk | mode: {'hybrid BM25 + embedding' if EMB_MODEL else 'BM25 saja'}")
+
+
+# ===================== 4. RETRIEVAL (hybrid BM25 + FAISS, Reciprocal Rank Fusion) =====================
+def cari(query: str, k: int = TOP_K):
+    skor_bm25 = BM25.get_scores(tokenisasi(query))
+    rank_bm25 = np.argsort(skor_bm25)[::-1][:20]
+    daftar_rank = [rank_bm25]
+    if EMB_MODEL is not None:
+        q = EMB_MODEL.encode(["query: " + query], normalize_embeddings=True)[0].astype("float32")
+        daftar_rank.append(np.argsort(VEKTOR @ q)[::-1][:20])   # cosine similarity (vektor sudah dinormalisasi)
+    skor = {}
+    for daftar in daftar_rank:
+        for posisi, idx in enumerate(daftar):
+            skor[int(idx)] = skor.get(int(idx), 0) + 1 / (60 + posisi)
+    terbaik = sorted(skor, key=skor.get, reverse=True)[:k]
+    return [CHUNKS[i] for i in terbaik]
+
+
+def label_sumber(c) -> str:
+    hal = c.get("hal")
+    if isinstance(hal, int):
+        return f"{c['aturan']} hal. {hal}"
+    if hal and hal != "-":
+        return f"{c['aturan']} {hal}"          # contoh: "Peraturan BPOM 4/2024 Pasal 3"
+    return c["aturan"]
+
+
+# ===================== 5. PARSING OUTPUT LLM =====================
+def pecah_jawaban(teks: str) -> dict:
+    """Pisahkan JAWABAN / SUMBER / CHIPS. Tahan kalau model menulis label sedikit beda (mis. "JAWAB:")."""
+    teks = re.sub(r"<think>.*?</think>", "", teks or "", flags=re.S).strip()
+    hasil = {"jawaban": "", "sumber": "", "chips": []}
+    sisa = []
+    for baris in teks.splitlines():
+        b = baris.strip()
+        label, _, isi = b.partition(":")
+        lab = label.strip().upper()
+        if lab in ("JAWABAN", "JAWAB", "WANGSULAN") and isi:
+            hasil["jawaban"] = isi.strip()
+        elif lab == "SUMBER":
+            s = isi.strip()
+            hasil["sumber"] = "" if s in ("-", "->", "") else s
+        elif lab == "CHIPS":
+            hasil["chips"] = [c.strip(" <>") for c in isi.split("|") if c.strip(" <>")][:3]
+        elif b:
+            sisa.append(b)
+    if not hasil["jawaban"]:                     # model lupa label → pakai teks yang bukan SUMBER/CHIPS
+        hasil["jawaban"] = " ".join(sisa)
+    hasil["jawaban"] = hasil["jawaban"].replace("**", "").strip()
+    return hasil
+
+
+# ===================== 6. GENERATION =====================
+def _riwayat_teks(riwayat) -> str:
+    baris = []
+    for p in (riwayat or [])[-6:]:
+        siapa = "Pengguna" if p.get("role") == "user" else "Bot"
+        baris.append(f"{siapa}: {p.get('text', '')}")
+    return "\n".join(baris) or "(belum ada)"
+
+
+def _query_cari(pertanyaan: str, riwayat) -> str:
+    """Gabungkan pesan user sebelumnya + pertanyaan sekarang, biar jawaban pendek seperti 'Bakso' tetap ketemu konteksnya."""
+    sebelumnya = [p.get("text", "") for p in (riwayat or [])[-4:] if p.get("role") == "user"]
+    return " ".join(sebelumnya + [pertanyaan])
+
+
+# Deteksi bahasa Jawa. Penanda KUAT cukup 1 kata; penanda LEMAH (juga dipakai di bahasa Indonesia
+# atau slang) butuh minimal 2 supaya "Apa aku perlu NIB?" tidak dianggap bahasa Jawa.
+PENANDA_JAWA_KUAT = {
+    "ora", "ra", "kudu", "kedah", "piye", "kepiye", "kepriye", "pripun", "nduwe", "nduweni", "gadhah",
+    "durung", "dereng", "sampun", "mboten", "boten", "nggih", "inggih", "kuwi", "niki", "niku", "saiki",
+    "ingkang", "kaliyan", "menawi", "wonten", "kula", "sampeyan", "panjenengan", "sadean", "dodolan",
+    "regane", "pira", "pinten", "piro", "ugi", "carane", "pengin", "kepengin", "badhe", "arep", "sewulan",
+    "setaun", "saben", "opo", "wis", "uwis", "ndak", "aja", "ojo", "kowe", "awakdewe", "mangan", "omah",
+}
+PENANDA_JAWA_LEMAH = {"sing", "karo", "yen", "ning", "neng", "lan", "uga", "iki", "duwe", "tak"}  # "apa"/"aku" juga bahasa Indonesia
+
+
+def bahasa_jawa(teks: str) -> bool:
+    kata = set(re.findall(r"[a-zéè]+", teks.lower()))
+    return bool(kata & PENANDA_JAWA_KUAT) or len(kata & PENANDA_JAWA_LEMAH) >= 2
+
+
+def terjemah_jawa(hasil: dict) -> dict:
+    """Terjemahkan JAWABAN + CHIPS ke bahasa Jawa (ngoko alus khas Jogja) TANPA mengubah fakta.
+    Jawaban dibuat dulu dalam bahasa Indonesia (lebih akurat), baru diterjemahkan."""
+    sumber = "JAWABAN: " + hasil["jawaban"] + "\nCHIPS: " + " | ".join(hasil.get("chips", []))
+    try:
+        resp = groq_client.chat.completions.create(
+            model=GROQ_MODELS[0],
+            messages=[
+                {"role": "system", "content":
+                    "Kamu penerjemah bahasa Indonesia ke BAHASA JAWA sehari-hari khas Jogja (ngoko alus yang sopan). "
+                    "Output WAJIB berbahasa Jawa, BUKAN bahasa Indonesia. Kalimat pendek dan wajar. "
+                    "JANGAN mengubah, menambah, atau mengurangi fakta: ya tetap ya, tidak tetap tidak, angka dan "
+                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Tanpa markdown.\n\n"
+                    "Contoh masukan:\nJAWABAN: Nggak perlu kok, Bu. Makanan yang tahan kurang dari seminggu nggak "
+                    "wajib PIRT. Ibu udah punya NIB belum?\nCHIPS: Udah punya NIB | Belum, cara daftarnya?\n"
+                    "Contoh keluaran:\nJAWABAN: Ora perlu kok, Bu. Panganan sing awete kurang saka seminggu ora "
+                    "wajib PIRT. Ibu wis duwe NIB durung?\nCHIPS: Wis duwe NIB | Durung, carane daftar piye?\n\n"
+                    "Balas persis dengan format:\nJAWABAN: ...\nCHIPS: ... | ... | ..."},
+                {"role": "user", "content": sumber},
+            ],
+            temperature=0.2,
+            max_tokens=500,
+            timeout=15,
+        )
+        jawa = pecah_jawaban(resp.choices[0].message.content)
+        if jawa["jawaban"]:
+            hasil["jawaban"] = jawa["jawaban"]
+        if jawa["chips"]:
+            hasil["chips"] = jawa["chips"]
+        hasil["bahasa"] = "jawa"
+    except Exception as e:                      # kalau gagal, tetap kirim versi Indonesia (lebih baik daripada error)
+        print(f"[WARN] terjemah Jawa gagal: {type(e).__name__}: {str(e)[:150]}")
+    return hasil
+
+
+def tanya(pertanyaan: str, riwayat=None) -> dict:
+    t0 = time.time()
+    potongan = cari(_query_cari(pertanyaan, riwayat))
+    konteks = "\n\n".join(f"[{label_sumber(c)}] {c['teks']}" for c in potongan)
+    pesan_user = (f"KONTEKS:\n{konteks}\n\nRIWAYAT CHAT:\n{_riwayat_teks(riwayat)}\n\n"
+                  f"Pertanyaan: {pertanyaan}")
+    t_retrieval = time.time() - t0
+
+    for model in GROQ_MODELS:
+        try:
+            extra = {"reasoning_effort": "low"} if model.startswith("openai/gpt-oss") else {}
+            resp = groq_client.chat.completions.create(
+                model=model,
+                messages=[{"role": "system", "content": SYSTEM_PROMPT},
+                          {"role": "user", "content": pesan_user}],
+                temperature=0.5,
+                max_tokens=800,
+                timeout=20,
+                **extra,
+            )
+            hasil = pecah_jawaban(resp.choices[0].message.content)
+            hasil.update({
+                "model": model,
+                "dokumen": sorted({label_sumber(c) for c in potongan}),
+                "retrieval_ms": round(t_retrieval * 1000),
+                "total_s": round(time.time() - t0, 2),
+            })
+            if bahasa_jawa(pertanyaan):
+                hasil = terjemah_jawa(hasil)
+                hasil["total_s"] = round(time.time() - t0, 2)
+            return hasil
+        except Exception as e:
+            print(f"[WARN] {model} gagal: {type(e).__name__}: {str(e)[:200]}")
+
+    # Cadangan terakhir: Gemini File Search
+    if gemini_client:
+        try:
+            resp = gemini_client.interactions.create(
+                model="gemini-3.6-flash",
+                input=f"{SYSTEM_PROMPT}\n\nRIWAYAT CHAT:\n{_riwayat_teks(riwayat)}\n\nPengguna: {pertanyaan}",
+                tools=[{"type": "file_search", "file_search_store_names": [GEMINI_STORE]}],
+            )
+            teks = "".join(b.text for s in resp.steps if s.type == "model_output"
+                           for b in s.content if b.type == "text")
+            hasil = pecah_jawaban(teks)
+            hasil.update({"model": "gemini-fallback", "dokumen": [],
+                          "retrieval_ms": None, "total_s": round(time.time() - t0, 2)})
+            return hasil
+        except Exception as e:
+            print(f"[WARN] Gemini gagal: {type(e).__name__}: {str(e)[:200]}")
+
+    return {"jawaban": "Maaf Bu, sistem lagi sibuk. Coba lagi sebentar ya 🙏",
+            "sumber": "", "chips": ["Coba lagi"], "model": None, "dokumen": [],
+            "retrieval_ms": None, "total_s": round(time.time() - t0, 2)}
+
+
+# ===================== 7. API =====================
+app = FastAPI(title="Pemandu Izin RAG Service")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+class Pesan(BaseModel):
+    role: str            # "user" atau "bot"
+    text: str
+
+
+class TanyaRequest(BaseModel):
+    pertanyaan: str
+    riwayat: Optional[List[Pesan]] = None
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "chunks": len(CHUNKS), "models": GROQ_MODELS,
+            "gemini_fallback": bool(gemini_client)}
+
+
+@app.get("/tes", include_in_schema=False)
+def halaman_tes():
+    """Halaman tes chat + chip + voice note. Buka http://127.0.0.1:8000/tes"""
+    return FileResponse(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "tes.html"))
+
+
+@app.get("/sapaan")
+def sapaan():
+    return SAPAAN
+
+
+@app.post("/tanya")
+def api_tanya(req: TanyaRequest):
+    if not req.pertanyaan.strip():
+        raise HTTPException(status_code=400, detail="pertanyaan kosong")
+    riwayat = [p.model_dump() for p in (req.riwayat or [])]
+    return tanya(req.pertanyaan.strip(), riwayat)
+
+
+# ===================== 8. VOICE NOTE → TEKS (Whisper di Groq) =====================
+WHISPER_MODEL = "whisper-large-v3-turbo"
+
+
+@app.post("/transkrip")
+async def api_transkrip(audio: UploadFile = File(...)):
+    """
+    Terima file suara (webm/ogg/m4a/mp3/wav, rekaman dari HP) → kembalikan teksnya.
+    Frontend lalu kirim teks itu ke /tanya seperti chat biasa (user bisa koreksi dulu).
+    """
+    isi = await audio.read()
+    if not isi:
+        raise HTTPException(status_code=400, detail="file audio kosong")
+    if len(isi) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="file audio terlalu besar (maks 20 MB)")
+    t0 = time.time()
+    try:
+        hasil = groq_client.audio.transcriptions.create(
+            file=(audio.filename or "voice.webm", isi),
+            model=WHISPER_MODEL,
+            prompt="Percakapan pemilik UMKM makanan di Jogja soal izin usaha: NIB, PIRT, SPP-IRT, "
+                   "sertifikat halal, BPOM, merek, pajak, omzet. Bisa campur bahasa Jawa.",
+            temperature=0,
+        )
+    except Exception as e:
+        print(f"[WARN] Whisper gagal: {type(e).__name__}: {str(e)[:200]}")
+        raise HTTPException(status_code=502, detail="Maaf Bu, suaranya belum bisa diproses. Coba ketik aja ya 🙏")
+    teks = (getattr(hasil, "text", None) or str(hasil)).strip()
+    return {"teks": teks, "model": WHISPER_MODEL, "total_s": round(time.time() - t0, 2)}

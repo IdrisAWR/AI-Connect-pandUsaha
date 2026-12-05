@@ -1,0 +1,87 @@
+---
+title: Pemandu Izin RAG
+emoji: 📋
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+---
+
+# Pemandu Izin — RAG Microservice
+
+Hybrid retrieval lokal (BM25 + FAISS, embedding `intfloat/multilingual-e5-small`) di atas 7 peraturan resmi + catatan kunci, lalu generation via Groq (`qwen/qwen3.8-27b`, fallback `gpt-oss-120b` → `gpt-oss-20b` → Gemini File Search opsional).
+
+## Struktur
+```
+main.py
+requirements.txt
+.env                  (copy dari .env.example, JANGAN di-commit)
+rag_index/chunks.json
+rag_index/faiss.index
+```
+
+## Jalankan
+```bash
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env    # isi GROQ_API_KEY
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+Start pertama agak lama (download model embedding ~470 MB). Cek: `GET http://localhost:8000/health`.
+
+## Endpoint
+| Method | Path | Fungsi |
+|---|---|---|
+| GET | `/health` | cek service hidup |
+| GET | `/sapaan` | sapaan pembuka + chip awal (tanpa AI) |
+| POST | `/tanya` | tanya ke RAG |
+
+### POST /tanya
+Request:
+```json
+{
+  "pertanyaan": "Bakso",
+  "riwayat": [
+    {"role": "user", "text": "omzet saya 3 juta sebulan, perlu izin?"},
+    {"role": "bot",  "text": "Ibu jualan makanan apa?"}
+  ]
+}
+```
+Response:
+```json
+{
+  "jawaban": "...",
+  "sumber": "PP 28/2025",
+  "chips": ["...", "..."],
+  "model": "qwen/qwen3.8-27b",
+  "dokumen": ["PP 28/2025 hal. 79", "..."],
+  "retrieval_ms": 45,
+  "total_s": 1.1
+}
+```
+Frontend cukup pakai `jawaban`, `sumber`, `chips`. Field lain buat debugging/evaluasi.
+
+## Contoh panggil dari Laravel
+```php
+$res = Http::timeout(30)->post(env('RAG_URL').'/tanya', [
+    'pertanyaan' => $request->pertanyaan,
+    'riwayat'    => $request->riwayat ?? [],
+]);
+return $res->json();
+```
+
+## Catatan deploy
+- Butuh RAM ±1–1,5 GB (model embedding + torch CPU). Free tier 512 MB kemungkinan tidak cukup.
+- Untuk demo paling aman: jalankan di laptop + expose sementara (mis. ngrok / cloudflared), atau server dengan RAM ≥ 2 GB.
+- Update dokumen: jalankan ulang notebook Colab → download `rag_index.zip` → ganti folder `rag_index/`.
+
+
+## Deploy ke Hugging Face Spaces (gratis, tanpa kartu)
+1. Daftar di huggingface.co → **New Space** → nama `pemandu-izin-rag` → SDK: **Docker** → hardware: **CPU basic (free)** → visibility boleh Public.
+2. Di Space → tab **Files** → **Add file → Upload files** → upload SEMUA isi folder ini (`main.py`, `requirements.txt`, `Dockerfile`, `README.md`, folder `rag_index/`). JANGAN upload `.env`.
+3. Tab **Settings → Variables and secrets → New secret**: `GROQ_API_KEY` = key Groq.
+4. Tunggu build (5–15 menit, lihat tab **Logs**) sampai status **Running**.
+5. URL API: `https://<username>-pemandu-izin-rag.hf.space` → cek `/health` dan `/docs`.
+6. Di Laravel: `RAG_URL=https://<username>-pemandu-izin-rag.hf.space`
+
+Catatan: Space gratis "tidur" kalau lama tidak dipakai; buka `/health` 1–2 menit sebelum demo biar bangun.

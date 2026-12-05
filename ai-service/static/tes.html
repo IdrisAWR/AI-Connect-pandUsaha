@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes Pemandu Izin</title>
+<style>
+  /* Halaman tes sederhana + contoh alur untuk frontend React (Idris) */
+  :root { --hijau:#1f7a4d; --abu:#f2f4f3; --teks:#1d2321; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--teks); background:#fff; }
+  .app { max-width:480px; margin:0 auto; height:100vh; display:flex; flex-direction:column; border-inline:1px solid #e3e7e5; }
+  header { padding:14px 16px; background:var(--hijau); color:#fff; font-weight:600; }
+  header small { display:block; font-weight:400; opacity:.85; }
+  #chat { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .bubble { max-width:85%; padding:10px 12px; border-radius:14px; line-height:1.45; font-size:15px; white-space:pre-wrap; }
+  .bot { background:var(--abu); align-self:flex-start; border-bottom-left-radius:4px; }
+  .user { background:var(--hijau); color:#fff; align-self:flex-end; border-bottom-right-radius:4px; }
+  .sumber { font-size:12px; color:#6b7471; margin-top:6px; }
+  .meta { font-size:11px; color:#9aa29f; margin-top:2px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; align-self:flex-start; }
+  .chips button { border:1px solid var(--hijau); color:var(--hijau); background:#fff; border-radius:999px; padding:6px 12px; font-size:14px; cursor:pointer; }
+  form { display:flex; gap:8px; padding:10px; border-top:1px solid #e3e7e5; }
+  #teks { flex:1; padding:10px 12px; border:1px solid #cfd6d3; border-radius:999px; font-size:15px; }
+  .ikon { width:44px; height:44px; border-radius:50%; border:none; font-size:18px; cursor:pointer; background:var(--abu); }
+  #mic.rekam { background:#d93838; color:#fff; animation:denyut 1s infinite; }
+  #kirim { background:var(--hijau); color:#fff; }
+  @keyframes denyut { 50% { transform:scale(1.08); } }
+  #status { font-size:12px; color:#6b7471; text-align:center; min-height:16px; padding-bottom:4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>Pemandu Izin <small>Halaman tes: chat, chip, dan voice note</small></header>
+  <div id="chat"></div>
+  <div id="status"></div>
+  <form id="form">
+    <button type="button" id="mic" class="ikon" title="Tekan untuk rekam, tekan lagi untuk berhenti">🎤</button>
+    <input id="teks" autocomplete="off" placeholder="Ketik pertanyaan…">
+    <button type="submit" id="kirim" class="ikon" title="Kirim">➤</button>
+  </form>
+</div>
+
+<script>
+// Alamat API. Di halaman ini sama dengan server yang membukanya.
+// Di React: ganti ke URL Laravel (Laravel yang meneruskan ke service Python).
+const API = "";
+const riwayat = [];                     // 6 pesan terakhir dikirim tiap request supaya bot ingat konteks
+const chat = document.getElementById("chat");
+const status = document.getElementById("status");
+const input = document.getElementById("teks");
+
+function bubble(teks, siapa, extra) {
+  const div = document.createElement("div");
+  div.className = "bubble " + siapa;
+  div.textContent = teks;
+  if (extra && extra.sumber) { const s = document.createElement("div"); s.className = "sumber"; s.textContent = "Sumber: " + extra.sumber; div.appendChild(s); }
+  if (extra && extra.meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = extra.meta; div.appendChild(m); }
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+}
+
+function chips(daftar) {
+  document.querySelectorAll(".chips").forEach(c => c.remove());   // chip lama dihapus
+  if (!daftar || !daftar.length) return;
+  const wrap = document.createElement("div"); wrap.className = "chips";
+  daftar.forEach(c => { const b = document.createElement("button"); b.textContent = c; b.onclick = () => kirim(c); wrap.appendChild(b); });
+  chat.appendChild(wrap); chat.scrollTop = chat.scrollHeight;
+}
+
+async function kirim(pertanyaan) {
+  pertanyaan = (pertanyaan || "").trim(); if (!pertanyaan) return;
+  bubble(pertanyaan, "user"); chips([]); input.value = ""; status.textContent = "Lagi mikir…";
+  try {
+    const r = await fetch(API + "/tanya", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ pertanyaan, riwayat: riwayat.slice(-6) }) });
+    const d = await r.json();
+    bubble(d.jawaban, "bot", { sumber: d.sumber, meta: (d.model || "-") + " · " + d.total_s + " detik" });
+    chips(d.chips);
+    riwayat.push({ role:"user", text:pertanyaan }, { role:"bot", text:d.jawaban });
+  } catch (e) { bubble("Maaf Bu, sistem lagi sibuk. Coba lagi ya 🙏", "bot"); }
+  status.textContent = "";
+}
+
+document.getElementById("form").onsubmit = e => { e.preventDefault(); kirim(input.value); };
+
+// ===== Voice note: rekam → /transkrip → teks masuk kolom (bisa dikoreksi) → kirim =====
+let perekam = null, potongan = [];
+const mic = document.getElementById("mic");
+mic.onclick = async () => {
+  if (perekam && perekam.state === "recording") { perekam.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    potongan = []; perekam = new MediaRecorder(stream);
+    perekam.ondataavailable = e => potongan.push(e.data);
+    perekam.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); mic.classList.remove("rekam");
+      const blob = new Blob(potongan, { type: perekam.mimeType || "audio/webm" });
+      const form = new FormData(); form.append("audio", blob, "voice.webm");
+      status.textContent = "Mengubah suara jadi teks…";
+      try {
+        const r = await fetch(API + "/transkrip", { method:"POST", body:form });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "gagal");
+        input.value = d.teks; input.focus();                       // tidak langsung dikirim: Bu Sri bisa koreksi dulu
+        status.textContent = "Cek teksnya, lalu tekan ➤ (" + d.total_s + " detik)";
+      } catch (e) { status.textContent = "Suara belum bisa diproses. Coba ketik aja ya 🙏"; }
+    };
+    perekam.start(); mic.classList.add("rekam"); status.textContent = "Merekam… tekan 🎤 lagi untuk berhenti";
+  } catch (e) { status.textContent = "Mikrofon tidak bisa dipakai: izinkan akses mikrofon di browser."; }
+};
+
+// Sapaan pembuka (tanpa AI)
+fetch(API + "/sapaan").then(r => r.json()).then(d => { bubble(d.jawaban, "bot"); chips(d.chips); });
+</script>
+</body>
+</html>
