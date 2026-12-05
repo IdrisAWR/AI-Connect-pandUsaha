@@ -50,6 +50,8 @@ export interface Summary {
 export interface Message {
     role: 'user' | 'pandu';
     text: string;
+    source?: string;
+    chips?: string[];
 }
 
 export interface Consultation {
@@ -59,7 +61,7 @@ export interface Consultation {
     summary: Summary | null;
 }
 
-export interface Source {
-    title: string;
-    url: string;
+export interface Greeting {
+    text: string;
+    chips: string[];
 }

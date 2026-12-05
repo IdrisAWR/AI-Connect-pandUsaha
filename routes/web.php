@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\GuestChatController;
+use App\Http\Controllers\VoiceController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -17,6 +18,8 @@ Route::get('/', function (Request $request) {
 Route::get('ketentuan', fn () => Inertia::render('legal/terms'))->name('terms');
 Route::get('privasi', fn () => Inertia::render('legal/privacy'))->name('privacy');
 
+Route::post('suara', VoiceController::class)->middleware('throttle:voice')->name('voice');
+
 Route::middleware('guest')->group(function () {
     Route::get('chat', [GuestChatController::class, 'show'])->name('guest.chat');
     // The session lock stops parallel requests from slipping past the free quota.
@@ -25,11 +28,6 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [ConsultationController::class, 'create'])->name('dashboard');
-
-    Route::get('panduan/{topic}', fn (string $topic) => Inertia::render('guides/show', [
-        'guide' => config("guides.$topic"),
-        'writtenAt' => config('guides.written_at'),
-    ]))->whereIn('topic', ['perizinan', 'pajak'])->name('guides.show');
 
     Route::controller(ConsultationController::class)->prefix('konsultasi')->name('consultations.')->group(function () {
         Route::post('/', 'store')->middleware('throttle:ai')->name('store');

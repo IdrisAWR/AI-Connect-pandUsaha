@@ -9,7 +9,7 @@ import { TouchEvent, useRef, useState } from 'react';
 const slides = [
     { icon: MessagesSquare, title: 'Pesan gratismu sudah habis', body: 'Daftar atau masuk untuk melanjutkan tanya jawab dengan Pandu.' },
     { icon: History, title: 'Percakapanmu ikut tersimpan', body: 'Chat yang baru saja kamu mulai dipindahkan ke akunmu dan bisa dilanjutkan.' },
-    { icon: FileText, title: 'Ringkasan dan panduan', body: 'Buat ringkasan langkah dari percakapan dan buka panduan perizinan serta pajak.' },
+    { icon: FileText, title: 'Riwayat dan sumber aturan', body: 'Jawaban Pandu disertai sumber aturan, dan chatmu bisa dibuka lagi kapan saja.' },
 ];
 
 export default function SignupWalkthrough({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

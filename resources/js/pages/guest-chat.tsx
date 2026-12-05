@@ -4,11 +4,21 @@ import SignupWalkthrough from '@/components/signup-walkthrough';
 import Toggles from '@/components/toggles';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
-import { type Message } from '@/types';
+import { type Greeting, type Message } from '@/types';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-export default function GuestChat({ messages, remaining, limit }: { messages: Message[]; remaining: number; limit: number }) {
+export default function GuestChat({
+    messages,
+    greeting,
+    remaining,
+    limit,
+}: {
+    messages: Message[];
+    greeting: Greeting;
+    remaining: number;
+    limit: number;
+}) {
     const { errors } = usePage().props as { errors: Record<string, string> };
     const [walkthrough, setWalkthrough] = useState(false);
     const exhausted = remaining === 0;
@@ -35,6 +45,7 @@ export default function GuestChat({ messages, remaining, limit }: { messages: Me
 
             <Chat
                 messages={messages}
+                greeting={greeting}
                 url={route('guest.send')}
                 error={errors.ai || errors.limit || errors.text}
                 onBlocked={exhausted ? () => setWalkthrough(true) : undefined}
@@ -48,7 +59,7 @@ export default function GuestChat({ messages, remaining, limit }: { messages: Me
                                 </button>
                             )}
                         </p>
-                        <p>{t('Diproses oleh Groq. Jangan kirim kata sandi, OTP, NIK, atau NPWP. Informasi awal, bukan keputusan resmi.')}</p>
+                        <p>{t('Dijawab oleh AI. Jangan kirim kata sandi, OTP, NIK, atau NPWP. Informasi awal, bukan keputusan resmi.')}</p>
                     </>
                 }
             />

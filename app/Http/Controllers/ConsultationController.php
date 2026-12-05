@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Consultation;
+use App\Services\AiService;
 use App\Services\Groq;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,24 +18,24 @@ class ConsultationController extends Controller
     private const AI_FAILED = 'Pandu belum berhasil menjawab. Pesanmu tersimpan, silakan coba lagi.';
 
     /** Home for signed-in users: an empty chat. */
-    public function create(Request $request): Response|RedirectResponse
+    public function create(Request $request, AiService $ai): Response|RedirectResponse
     {
         // Set when a guest conversation was just moved into this account.
         if ($id = $request->session()->pull('resume_consultation')) {
             return to_route('consultations.show', $id);
         }
 
-        return Inertia::render('chat');
+        return Inertia::render('chat', ['greeting' => $ai->greeting()]);
     }
 
-    public function store(Request $request, Groq $groq): RedirectResponse
+    public function store(Request $request, AiService $ai): RedirectResponse
     {
         $data = $request->validate(['text' => ['required', 'string', 'max:1000']]);
 
         $consultation = $request->user()->consultations()->create(['messages' => [['role' => 'user', 'text' => $data['text']]]]);
         $redirect = to_route('consultations.show', $consultation);
 
-        return $this->respond($consultation, $groq) ? $redirect : $redirect->withErrors(['ai' => __(self::AI_FAILED)]);
+        return $this->respond($consultation, $ai) ? $redirect : $redirect->withErrors(['ai' => __(self::AI_FAILED)]);
     }
 
     public function show(Request $request, Consultation $consultation): Response
@@ -43,13 +44,13 @@ class ConsultationController extends Controller
 
         return Inertia::render('chat', [
             'consultation' => $consultation,
-            'sources' => [...config('guides.perizinan.sources'), ...config('guides.pajak.sources')],
-            'sourcesDate' => config('guides.written_at'),
+            // The team service has no summary endpoint, so the button needs its own key.
+            'canSummarize' => filled(config('services.groq.key')),
         ]);
     }
 
     /** Without `text` this retries the reply to the last unanswered message. */
-    public function message(Request $request, Consultation $consultation, Groq $groq): RedirectResponse
+    public function message(Request $request, Consultation $consultation, AiService $ai): RedirectResponse
     {
         $this->own($request, $consultation);
 
@@ -67,7 +68,7 @@ class ConsultationController extends Controller
 
         abort_if((collect($messages)->last()['role'] ?? null) !== 'user', 422);
 
-        return $this->respond($consultation, $groq) ? back() : back()->withErrors(['ai' => __(self::AI_FAILED)]);
+        return $this->respond($consultation, $ai) ? back() : back()->withErrors(['ai' => __(self::AI_FAILED)]);
     }
 
     public function summarize(Request $request, Consultation $consultation, Groq $groq): RedirectResponse
@@ -94,11 +95,11 @@ class ConsultationController extends Controller
         return to_route('dashboard');
     }
 
-    private function respond(Consultation $consultation, Groq $groq): bool
+    private function respond(Consultation $consultation, AiService $ai): bool
     {
         try {
             $messages = $consultation->messages;
-            $messages[] = ['role' => 'pandu', 'text' => $groq->reply($messages)];
+            $messages[] = $ai->reply($messages);
             $consultation->update(['messages' => $messages]);
 
             return true;

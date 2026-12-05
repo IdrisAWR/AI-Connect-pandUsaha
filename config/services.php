@@ -2,6 +2,10 @@
 
 return [
 
+    'ai' => [
+        'url' => env('AI_SERVICE_URL', 'https://ai-connect-pandusaha-production.up.railway.app'),
+    ],
+
     'groq' => [
         'key' => env('GROQ_API_KEY'),
         'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),

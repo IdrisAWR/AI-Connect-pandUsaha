@@ -13,13 +13,8 @@ import {
 import { t } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { FileCheck2, ReceiptText, SquarePen } from 'lucide-react';
+import { SquarePen } from 'lucide-react';
 import AppLogo from './app-logo';
-
-const guides = [
-    { title: 'Panduan Perizinan', url: '/panduan/perizinan', icon: FileCheck2 },
-    { title: 'Panduan Pajak', url: '/panduan/pajak', icon: ReceiptText },
-];
 
 export function AppSidebar() {
     const page = usePage<SharedData>();
@@ -48,7 +43,6 @@ export function AppSidebar() {
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                     {item('/dashboard', t('Chat baru'), SquarePen)}
-                    {guides.map((guide) => item(guide.url, t(guide.title), guide.icon))}
                 </SidebarMenu>
             </SidebarHeader>
 

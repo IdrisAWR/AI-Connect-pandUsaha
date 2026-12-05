@@ -15,6 +15,12 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('ai', fn (Request $request) => Limit::perMinute(10)->by($request->user()->id));
 
+        // Open to guests too, and every call costs the team service's quota.
+        RateLimiter::for('voice', fn (Request $request) => [
+            Limit::perMinute(6)->by('minute:'.($request->user()?->id ?? $request->ip())),
+            Limit::perDay(60)->by('day:'.($request->user()?->id ?? $request->ip())),
+        ]);
+
         // The 3-message quota lives in the session, so clearing cookies resets it; the IP cap bounds the cost.
         RateLimiter::for('guest-chat', fn (Request $request) => [
             Limit::perMinute(6)->by('minute:'.$request->ip()),

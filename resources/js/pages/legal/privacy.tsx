@@ -8,7 +8,7 @@ export default function Privacy() {
                 ['Data yang disimpan', 'Nama, nama usaha, email, kata sandi dalam bentuk hash, jawaban konsultasi, ringkasan, dan pesanmu.'],
                 [
                     'Pemrosesan oleh AI',
-                    'Jawaban konsultasi dan pesanmu dikirim ke layanan AI Groq untuk menyusun ringkasan dan balasan. Jangan menuliskan NIK, NPWP, kata sandi, atau OTP.',
+                    'Pesan dan rekaman suaramu dikirim ke layanan AI Pandu (dijalankan di Railway), yang memakai Groq untuk menyusun jawaban dan transkrip. Rekaman tidak disimpan oleh aplikasi ini. Jangan menuliskan atau mengucapkan NIK, NPWP, kata sandi, atau OTP.',
                 ],
                 [
                     'Tanpa akun',

@@ -1,22 +1,21 @@
 import Chat from '@/components/chat';
 import ServiceNote from '@/components/service-note';
-import SourceList from '@/components/source-list';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
 import { t } from '@/lib/i18n';
-import { type Consultation, type Source, type Summary } from '@/types';
+import { type Consultation, type Greeting, type Summary } from '@/types';
 import { Head, router, usePage } from '@inertiajs/react';
 import { LoaderCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 interface Props {
     consultation?: Consultation;
-    sources?: Source[];
-    sourcesDate?: string;
+    greeting?: Greeting;
+    canSummarize?: boolean;
 }
 
-export default function ChatPage({ consultation, sources = [], sourcesDate = '' }: Props) {
+export default function ChatPage({ consultation, greeting, canSummarize = false }: Props) {
     const { errors } = usePage().props as { errors: Record<string, string> };
     const [summarizing, setSummarizing] = useState(false);
     const messages = consultation?.messages ?? [];
@@ -41,21 +40,19 @@ export default function ChatPage({ consultation, sources = [], sourcesDate = '' 
                 // A different conversation must not inherit the previous draft.
                 key={consultation?.id ?? 'new'}
                 messages={messages}
+                greeting={greeting}
                 url={consultation ? route('consultations.message', consultation.id) : route('consultations.store')}
                 error={errors.ai || errors.text}
-                footer={<p>{t('Diproses oleh Groq. Jangan kirim kata sandi, OTP, atau data pribadi yang tidak diperlukan.')}</p>}
+                footer={<p>{t('Dijawab oleh AI. Jangan kirim kata sandi, OTP, atau data pribadi yang tidak diperlukan.')}</p>}
             >
                 {consultation?.summary ? (
                     <>
                         <SummaryCard summary={consultation.summary} />
-                        <section className="space-y-2">
-                            <h2 className="font-semibold">{t('Sumber resmi')}</h2>
-                            <SourceList sources={sources} date={sourcesDate} />
-                        </section>
                         <ServiceNote />
                     </>
                 ) : (
-                    answered && (
+                    answered &&
+                    canSummarize && (
                         <Button variant="outline" size="sm" className="self-start" disabled={summarizing} onClick={summarize}>
                             {summarizing && <LoaderCircle className="animate-spin" />}
                             {summarizing ? t('Menyusun ringkasan...') : t('Buat ringkasan')}

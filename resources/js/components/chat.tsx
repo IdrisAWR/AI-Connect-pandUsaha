@@ -1,16 +1,16 @@
 import Logo from '@/components/logo';
 import { Button } from '@/components/ui/button';
+import VoiceButton from '@/components/voice-button';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { type Message } from '@/types';
+import { type Greeting, type Message } from '@/types';
 import { router } from '@inertiajs/react';
 import { ArrowUp, LoaderCircle } from 'lucide-react';
 import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 
-const suggestions = ['Saya belum punya NIB', 'Saya bingung mengurus izin usaha', 'Saya belum paham pajak usaha', 'Saya punya masalah dengan dokumen'];
-
 interface ChatProps {
     messages: Message[];
+    greeting?: Greeting;
     /** Where new messages and retries are posted. */
     url: string;
     error?: string;
@@ -21,10 +21,11 @@ interface ChatProps {
     footer: ReactNode;
 }
 
-export default function Chat({ messages, url, error, onBlocked, children, footer }: ChatProps) {
+export default function Chat({ messages, greeting, url, error, onBlocked, children, footer }: ChatProps) {
     const [text, setText] = useState('');
     const [pending, setPending] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [voiceError, setVoiceError] = useState('');
     const bottom = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -60,6 +61,7 @@ export default function Chat({ messages, url, error, onBlocked, children, footer
     // Hide the optimistic bubble once the server copy has arrived.
     const showPending = pending !== null && messages.at(-1)?.text !== pending;
     const awaitingReply = messages.at(-1)?.role === 'user';
+    const chips = !busy && messages.at(-1)?.role === 'pandu' ? (messages.at(-1)?.chips ?? []) : [];
 
     return (
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4">
@@ -67,16 +69,16 @@ export default function Chat({ messages, url, error, onBlocked, children, footer
                 {messages.length === 0 && pending === null && (
                     <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
                         <Logo className="size-24" />
-                        <h1 className="font-serif text-2xl font-semibold md:text-3xl">{t('Apa yang ingin kamu selesaikan?')}</h1>
+                        <h1 className="max-w-xl font-serif text-xl leading-relaxed font-semibold md:text-2xl">{greeting && t(greeting.text)}</h1>
                         <div className="grid w-full max-w-xl gap-2 sm:grid-cols-2">
-                            {suggestions.map((suggestion) => (
+                            {greeting?.chips.map((chip) => (
                                 <button
-                                    key={suggestion}
+                                    key={chip}
                                     type="button"
-                                    onClick={() => post(t(suggestion))}
+                                    onClick={() => post(t(chip))}
                                     className="bg-card hover:border-primary rounded-xl border p-4 text-left text-sm transition-colors"
                                 >
-                                    {t(suggestion)}
+                                    {t(chip)}
                                 </button>
                             ))}
                         </div>
@@ -87,6 +89,22 @@ export default function Chat({ messages, url, error, onBlocked, children, footer
                     <Bubble key={i} message={message} />
                 ))}
                 {showPending && <Bubble message={{ role: 'user', text: pending }} />}
+
+                {chips.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pl-11">
+                        {chips.map((chip) => (
+                            <Button
+                                key={chip}
+                                variant="outline"
+                                size="sm"
+                                className="h-auto min-h-9 py-2 whitespace-normal"
+                                onClick={() => post(chip)}
+                            >
+                                {chip}
+                            </Button>
+                        ))}
+                    </div>
+                )}
 
                 {busy && (
                     <p className="text-muted-foreground flex items-center gap-2 text-sm">
@@ -111,6 +129,11 @@ export default function Chat({ messages, url, error, onBlocked, children, footer
             </div>
 
             <div className="bg-background sticky bottom-0 space-y-2 pt-2 pb-4">
+                {voiceError && (
+                    <p role="alert" className="text-destructive text-center text-sm">
+                        {voiceError}
+                    </p>
+                )}
                 <form onSubmit={submit} className="bg-card border-input focus-within:border-primary flex items-end gap-2 rounded-2xl border p-2">
                     <label htmlFor="composer" className="sr-only">
                         {t('Pesan untuk Pandu')}
@@ -130,6 +153,7 @@ export default function Chat({ messages, url, error, onBlocked, children, footer
                         placeholder={t('Ceritakan kendala usahamu...')}
                         className="flex-1 resize-none bg-transparent px-2 py-1 text-base outline-hidden md:text-sm"
                     />
+                    <VoiceButton onText={(heard) => setText((typed) => `${typed} ${heard}`.trim().slice(0, 1000))} onError={setVoiceError} />
                     <Button type="submit" size="icon" aria-label={t('Kirim')} disabled={busy || !text.trim()}>
                         <ArrowUp strokeWidth={2} />
                     </Button>
@@ -146,15 +170,19 @@ function Bubble({ message }: { message: Message }) {
     return (
         <div className={cn('flex gap-3', user && 'justify-end')}>
             {!user && <Logo className="mt-1 size-8 shrink-0" />}
-            <p
-                className={cn(
-                    'min-w-0 text-sm leading-relaxed break-words whitespace-pre-line',
-                    user ? 'bg-secondary max-w-[85%] rounded-2xl px-4 py-3' : 'flex-1 py-2',
-                )}
+            <div
+                className={cn('min-w-0 text-sm leading-relaxed break-words', user ? 'bg-secondary max-w-[85%] rounded-2xl px-4 py-3' : 'flex-1 py-2')}
             >
-                <span className="sr-only">{user ? t('Kamu: ') : 'Pandu: '}</span>
-                {message.text}
-            </p>
+                <p className="whitespace-pre-line">
+                    <span className="sr-only">{user ? t('Kamu: ') : 'Pandu: '}</span>
+                    {message.text}
+                </p>
+                {message.source && (
+                    <p className="text-muted-foreground mt-2 text-xs">
+                        {t('Sumber')}: {message.source}
+                    </p>
+                )}
+            </div>
         </div>
     );
 }

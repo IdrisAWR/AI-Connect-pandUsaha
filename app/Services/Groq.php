@@ -46,17 +46,6 @@ class Groq
         ];
     }
 
-    public function reply(array $messages): string
-    {
-        $history = collect($messages)->slice(-11)
-            ->skipWhile(fn ($m) => $m['role'] !== 'user')
-            ->map(fn ($m) => ['role' => $m['role'] === 'user' ? 'user' : 'assistant', 'content' => $m['text']])
-            ->values()
-            ->all();
-
-        return $this->generate($history);
-    }
-
     private function rules(): string
     {
         return app()->getLocale() === 'jv'

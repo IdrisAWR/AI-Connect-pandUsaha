@@ -13,8 +13,8 @@ const sections = [
         body: 'Tidak perlu hafal istilah hukum atau pajak. Jangan kirim NIK, NPWP, kata sandi, atau OTP.',
     },
     {
-        title: 'Dapatkan ringkasan dan langkah berikutnya',
-        body: 'Setelah masuk, percakapanmu bisa diringkas menjadi kemungkinan kebutuhan, langkah, dan dokumen yang disiapkan.',
+        title: 'Dapatkan jawaban beserta sumber aturannya',
+        body: 'Pandu menjawab berdasarkan dokumen peraturan, lalu menawarkan pertanyaan lanjutan yang tinggal dipilih.',
     },
     {
         title: 'Periksa lagi lewat sumber resmi',

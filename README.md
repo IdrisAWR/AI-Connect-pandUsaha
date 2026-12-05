@@ -20,8 +20,8 @@ Banyak pemilik usaha mikro dan kecil mengurus administrasi sendiri tanpa memaham
 Pemilik usaha langsung bercerita lewat chat, lalu Pandu membantu memetakan langkahnya.
 
 * **Coba tanpa akun:** 3 pesan gratis. Setelah itu muncul ajakan daftar atau masuk, dan percakapan ikut pindah ke akun.
-* **Chat bebas dengan AI:** riwayat tersimpan, bisa dibuatkan ringkasan kebutuhan, langkah, dan dokumen.
-* **Panduan dan sumber resmi:** halaman Perizinan dan Pajak dengan tautan yang ditulis di aplikasi, bukan oleh AI.
+* **Chat bebas dengan AI:** riwayat tersimpan; ringkasan kebutuhan tersedia bila `GROQ_API_KEY` diisi.
+* **Jawaban bersumber aturan:** layanan RAG di `ai-service/` menjawab dari dokumen peraturan, dengan pilihan balasan cepat dan input suara.
 
 PandUsaha memberi informasi awal, bukan keputusan resmi pemerintah atau pengganti konsultan.
 
@@ -30,7 +30,7 @@ PandUsaha memberi informasi awal, bukan keputusan resmi pemerintah atau penggant
 * **Frontend:** React 19, TypeScript, Inertia, Tailwind CSS 4
 * **Backend:** Laravel 12 (PHP 8.2+)
 * **Database:** MySQL 8
-* **AI:** Groq API (`openai/gpt-oss-120b`, bisa diganti lewat `GROQ_MODEL`)
+* **AI:** layanan Python (FastAPI, RAG, Groq) di [ai-service/](ai-service/README.md), dipanggil Laravel lewat `AI_SERVICE_URL`
 
 ## Cara Menjalankan di Lokal
 
@@ -45,7 +45,7 @@ mysql -uroot -e "CREATE DATABASE pandusaha"
 php artisan migrate
 ```
 
-Isi `GROQ_API_KEY` di `.env`, lalu jalankan di dua terminal:
+Chat memakai layanan AI yang sudah online (`AI_SERVICE_URL`). Isi `GROQ_API_KEY` hanya bila ingin fitur ringkasan. Lalu jalankan di dua terminal:
 
 ```bash
 php artisan serve
@@ -66,4 +66,4 @@ npm run build
 
 Dokumen Saya, lampiran chat, Bahasa Jawa, glosarium, notifikasi dan pengingat, ekspor PDF, laporkan jawaban.
 
-Isi panduan, Ketentuan Layanan, dan Kebijakan Privasi masih draf dan belum ditinjau ahli.
+Ketentuan Layanan, dan Kebijakan Privasi masih draf dan belum ditinjau ahli.

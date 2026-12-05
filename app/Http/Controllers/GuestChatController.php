@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Groq;
+use App\Services\AiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -14,7 +14,7 @@ class GuestChatController extends Controller
 {
     public const LIMIT = 3;
 
-    public function show(Request $request): Response
+    public function show(Request $request, AiService $ai): Response
     {
         // Returning visitors skip the welcome screen.
         Cookie::queue('seen_welcome', '1', 60 * 24 * 365);
@@ -23,13 +23,14 @@ class GuestChatController extends Controller
 
         return Inertia::render('guest-chat', [
             'messages' => $messages,
+            'greeting' => $ai->greeting(),
             'remaining' => max(0, self::LIMIT - $this->sent($messages)),
             'limit' => self::LIMIT,
         ]);
     }
 
     /** Without `text` this retries the reply to the last unanswered message. */
-    public function send(Request $request, Groq $groq): RedirectResponse
+    public function send(Request $request, AiService $ai): RedirectResponse
     {
         $data = $request->validate(['text' => ['nullable', 'string', 'max:1000']]);
         $messages = $request->session()->get('guest_messages', []);
@@ -46,7 +47,7 @@ class GuestChatController extends Controller
         abort_if((collect($messages)->last()['role'] ?? null) !== 'user', 422);
 
         try {
-            $messages[] = ['role' => 'pandu', 'text' => $groq->reply($messages)];
+            $messages[] = $ai->reply($messages);
             $request->session()->put('guest_messages', $messages);
         } catch (Throwable $e) {
             report($e);
