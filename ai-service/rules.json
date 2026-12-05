@@ -1,0 +1,87 @@
+{
+  "_tentang": "Aturan terstruktur penentu izin wajib, urutan, masa berlaku, dan pajak. Ditulis tim dari aturan resmi, BUKAN dari AI. AI hanya mengisi profil usaha; keputusan diambil dari file ini. Ubah file ini kalau aturannya berubah.",
+  "_status": "draf 6 Des 2026, menunggu validasi Risma",
+  "dicek": "2026-12-06",
+  "izin": [
+    {
+      "id": "NIB",
+      "nama": "NIB",
+      "logika": "Selalu wajib untuk semua pelaku usaha, dan jadi syarat izin lain (PIRT, halal). Diurus paling dulu.",
+      "biaya": "Gratis (Rp0) lewat oss.go.id",
+      "masa_berlaku_tahun": null,
+      "masa_berlaku_teks": "Berlaku selama usaha berjalan, tidak perlu diperpanjang",
+      "dasar": "PP 28/2025",
+      "alasan": {
+        "id": "buat semua usaha dan jadi syarat izin lain, gratis lewat oss.go.id",
+        "jv": "kangge sedaya usaha lan dados syarat izin sanesipun, gratis lewat oss.go.id"
+      }
+    },
+    {
+      "id": "PIRT",
+      "nama": "PIRT (SPP-IRT)",
+      "logika": "Wajib kalau pangan olahan rumahan yang dijual dalam kemasan dan awet 7 hari atau lebih di suhu ruang. Tidak perlu kalau awet kurang dari 7 hari atau langsung habis/dimakan di tempat. Tidak bisa untuk pangan beku atau yang harus disimpan dingin (pakai BPOM MD).",
+      "biaya": "Pendaftaran gratis; penyuluhan (PKP) dan cek dapur tergantung Dinkes daerah",
+      "masa_berlaku_tahun": 5,
+      "masa_berlaku_teks": "5 tahun, perpanjang paling lambat 1 bulan sebelum habis",
+      "dasar": "Peraturan BPOM 4/2024",
+      "alasan": {
+        "id": "karena produknya awet 7 hari lebih dan dijual dalam kemasan",
+        "jv": "amargi produkipun awet langkung saking 7 dinten lan dipunsade mawi bungkusan"
+      },
+      "alasan_tidak_perlu": {
+        "id": "karena produknya awet kurang dari 7 hari atau langsung habis",
+        "jv": "amargi produkipun awet kirang saking 7 dinten utawi langsung telas"
+      },
+      "alasan_cek": {
+        "id": "wajib kalau produknya tahan 7 hari lebih",
+        "jv": "wajib menawi produkipun tahan langkung saking 7 dinten"
+      }
+    },
+    {
+      "id": "BPOM",
+      "nama": "Izin edar BPOM MD",
+      "logika": "Untuk pangan beku atau yang harus disimpan dingin. Tidak bisa lewat PIRT.",
+      "biaya": "Ada biaya PNBP BPOM; konsultasi dulu ke Balai Besar POM Yogyakarta",
+      "masa_berlaku_tahun": 5,
+      "masa_berlaku_teks": "5 tahun",
+      "dasar": "Peraturan BPOM 4/2024",
+      "alasan": {
+        "id": "karena produk beku/dingin nggak bisa pakai PIRT, urus lewat e-reg.pom.go.id",
+        "jv": "amargi produk beku/asrep mboten saged mawi PIRT, dipunurus lewat e-reg.pom.go.id"
+      }
+    },
+    {
+      "id": "HALAL",
+      "nama": "Sertifikat halal",
+      "logika": "Wajib untuk makanan/minuman usaha mikro dan kecil, dengan masa penahapan sampai 17 Oktober 2028 (diperpanjang Oktober 2026). Bisa gratis lewat self-declare kalau bahan dan prosesnya sederhana.",
+      "biaya": "Gratis lewat self-declare (kuota SEHATI); reguler UMK sekitar Rp650.000",
+      "masa_berlaku_tahun": null,
+      "masa_berlaku_teks": "Berlaku selama bahan dan cara produksi tidak berubah",
+      "dasar": "PP 42/2024 Pasal 160 (diubah Okt 2026)",
+      "alasan": {
+        "id": "paling lambat 17 Okt 2028, bisa gratis lewat self-declare",
+        "jv": "paling lambat 17 Okt 2028, saged gratis lewat self-declare"
+      }
+    },
+    {
+      "id": "MEREK",
+      "nama": "Merek",
+      "logika": "Tidak wajib. Disarankan kalau sudah punya nama/logo sendiri supaya tidak dipakai orang lain.",
+      "biaya": "Rp500.000 per kelas untuk UMK (perpanjangan Rp1.000.000)",
+      "masa_berlaku_tahun": 10,
+      "masa_berlaku_teks": "10 tahun, bisa diperpanjang mulai 6 bulan sebelum habis",
+      "dasar": "UU 20/2016, PP 30/2026",
+      "alasan": {
+        "id": "buat melindungi nama usaha, Rp500 ribu per kelas",
+        "jv": "kangge ngreksa nami usaha, Rp500 ewu saben kelas"
+      }
+    }
+  ],
+  "pajak": {
+    "logika": "Orang pribadi: omzet sampai Rp500 juta setahun tidak kena pajak. Di atas itu kena PPh final 0,5% dari bagian omzet di atas Rp500 juta. Tarif 0,5% hanya untuk omzet sampai Rp4,8 miliar setahun.",
+    "bebas_setahun": 500000000,
+    "tarif": 0.005,
+    "batas_tarif_setahun": 4800000000,
+    "dasar": "PP 55/2022 Pasal 60 ayat (2), PP 20/2026"
+  }
+}
