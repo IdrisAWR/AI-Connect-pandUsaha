@@ -17,7 +17,7 @@ import time
 RULES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules.json"), encoding="utf-8"))
 IZIN = {r["id"]: r for r in RULES["izin"]}
 
-MODEL_EKSTRAK = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]
+MODEL_EKSTRAK = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
 MAKS_TANYA = 3
 
 TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM = "📝", "📋", "✏️", "🗺️"
@@ -83,6 +83,24 @@ def ekstrak(clients, pertanyaan, riwayat):
         except Exception as e:
             print(f"[WARN] ekstrak profil ({model}) gagal: {type(e).__name__}: {str(e)[:150]}")
     return None
+
+
+# Cadangan tanpa AI: tangkap nama produk dari "jualan X" / "sadeyan X" / "dodolan X"
+_POLA_PRODUK = re.compile(
+    r"(?i)\b(?:jualan|jual|sadeyan|dodolan|adol|bikin|produksi|usaha)\s+(?:saya\s+|kula\s+|aku\s+)?"
+    r"([a-z][a-z \-]{2,30}?)(?=\s*(?:,|\.|\?|!|$|\bkedah\b|\bkudu\b|\bperlu\b|\bnggak\b|\bmboten\b|\bterus\b|\bdi\b|"
+    r"\bwonten\b|\bomzet\b|\bomset\b|\bizin|\bijin|\bsaya\b|\bkula\b|\bharus\b|\bwajib\b|\bapa\b|\bmenapa\b))")
+_BUKAN_PRODUK = {"makanan", "minuman", "panganan", "online", "apa", "menapa", "opo", "di rumah", "rumahan"}
+
+
+def produk_dari_teks(teks):
+    m = _POLA_PRODUK.search(teks or "")
+    if not m:
+        return None
+    hasil = m.group(1).strip(" -")
+    if hasil.lower() in _BUKAN_PRODUK or re.match(r"(?i)(di|ke|lewat|via|wonten|ning|neng|online|offline)\b", hasil):
+        return None
+    return hasil
 
 
 def _izin_norm(daftar):
@@ -319,6 +337,11 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
     if ex is None:
         return None, gabung(profil_awal, {})
     p = gabung(profil_awal, ex)
+    if not p.get("produk"):        # AI nggak nangkep produknya (misal kalimat krama) -> cari pakai pola kata
+        for teks in [q] + [x.get("text", "") for x in reversed(riwayat) if x.get("role") == "user"]:
+            if produk_dari_teks(teks):
+                p["produk"] = produk_dari_teks(teks)
+                break
     niat = ex.get("niat") or "lainnya"
     if niat in ("lainnya", "tanya_spesifik") and _MINTA_SARAN.search(q) and not re.search(
             r"(?i)\b(pirt|halal|merek|merk|bpom|pajak|npwp|biaya|berapa|syarat|berlaku|cara daftar)\b", q):
