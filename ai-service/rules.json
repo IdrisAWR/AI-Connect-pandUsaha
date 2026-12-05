@@ -13,7 +13,8 @@
       "dasar": "PP 28/2025",
       "alasan": {
         "id": "buat semua usaha dan jadi syarat izin lain, gratis lewat oss.go.id",
-        "jv": "kangge sedaya usaha lan dados syarat izin sanesipun, gratis lewat oss.go.id"
+        "krama": "kangge sedaya usaha lan dados syarat izin sanesipun, gratis lewat oss.go.id",
+        "ngoko": "kanggo kabeh usaha lan dadi syarat izin liyane, gratis lewat oss.go.id"
       }
     },
     {
@@ -26,15 +27,18 @@
       "dasar": "Peraturan BPOM 4/2024",
       "alasan": {
         "id": "karena produknya awet 7 hari lebih dan dijual dalam kemasan",
-        "jv": "amargi produkipun awet langkung saking 7 dinten lan dipunsade mawi bungkusan"
+        "krama": "amargi produkipun awet langkung saking 7 dinten lan dipunsade mawi bungkusan",
+        "ngoko": "merga produke awet luwih seka 7 dina lan didol nganggo bungkusan"
       },
       "alasan_tidak_perlu": {
         "id": "karena produknya awet kurang dari 7 hari atau langsung habis",
-        "jv": "amargi produkipun awet kirang saking 7 dinten utawi langsung telas"
+        "krama": "amargi produkipun awet kirang saking 7 dinten utawi langsung telas",
+        "ngoko": "merga produke awet kurang seka 7 dina utawa langsung entek"
       },
       "alasan_cek": {
         "id": "wajib kalau produknya tahan 7 hari lebih",
-        "jv": "wajib menawi produkipun tahan langkung saking 7 dinten"
+        "krama": "wajib menawi produkipun tahan langkung saking 7 dinten",
+        "ngoko": "wajib yen produke tahan luwih seka 7 dina"
       }
     },
     {
@@ -47,7 +51,8 @@
       "dasar": "Peraturan BPOM 4/2024",
       "alasan": {
         "id": "karena produk beku/dingin nggak bisa pakai PIRT, urus lewat e-reg.pom.go.id",
-        "jv": "amargi produk beku/asrep mboten saged mawi PIRT, dipunurus lewat e-reg.pom.go.id"
+        "krama": "amargi produk beku/asrep mboten saged mawi PIRT, dipunurus lewat e-reg.pom.go.id",
+        "ngoko": "merga produk beku/adhem ora iso nganggo PIRT, diurus lewat e-reg.pom.go.id"
       }
     },
     {
@@ -60,7 +65,8 @@
       "dasar": "PP 42/2024 Pasal 160 (diubah Okt 2026)",
       "alasan": {
         "id": "paling lambat 17 Okt 2028, bisa gratis lewat self-declare",
-        "jv": "paling lambat 17 Okt 2028, saged gratis lewat self-declare"
+        "krama": "paling lambat 17 Okt 2028, saged gratis lewat self-declare",
+        "ngoko": "paling telat 17 Okt 2028, iso gratis lewat self-declare"
       }
     },
     {
@@ -73,7 +79,8 @@
       "dasar": "UU 20/2016, PP 30/2026",
       "alasan": {
         "id": "buat melindungi nama usaha, Rp500 ribu per kelas",
-        "jv": "kangge ngreksa nami usaha, Rp500 ewu saben kelas"
+        "krama": "kangge ngreksa nami usaha, Rp500 ewu saben kelas",
+        "ngoko": "kanggo njaga jeneng usaha, Rp500 ewu saben kelas"
       }
     }
   ],

@@ -225,6 +225,35 @@ def mau_jawa(pertanyaan: str, riwayat) -> bool:
                for p in (riwayat or [])[-6:])
 
 
+# Ragam bahasa Jawa ikut pengguna: nulis krama -> dijawab krama, nulis ngoko -> dijawab ngoko.
+# Kalau cuma minta "pakai bahasa Jawa" tanpa penanda ragam, pakai ngoko sehari-hari khas Jogja.
+PENANDA_KRAMA = {
+    "kula", "kulo", "mboten", "boten", "sampun", "nggih", "inggih", "menapa", "napa", "pripun", "dereng", "gadhah",
+    "kagungan", "kedah", "sadeyan", "panjenengan", "wonten", "badhe", "saged", "ingkang", "kaliyan", "menawi", "pinten",
+    "punika", "niki", "niku", "matur", "nuwun", "caranipun", "kemawon", "mawon", "malih", "ugi", "sakmenika", "dinten",
+    "griya", "leres", "lepat", "nyuwun", "sinten", "pundi", "mangertos", "ngertos", "kalih", "langkung", "dipun",
+}
+PENANDA_NGOKO = {
+    "aku", "ora", "ra", "wis", "uwis", "durung", "piye", "kepiye", "kudu", "duwe", "nduwe", "arep", "iso", "isa", "opo",
+    "pira", "piro", "dodolan", "adol", "carane", "kowe", "wae", "ae", "saiki", "kuwi", "kae", "entek", "ngerti", "mudeng",
+    "dina", "sasi", "omahku", "lagi", "tok", "seka", "soko", "ngendi", "endi", "bener", "salah", "rak", "ta", "tho",
+}
+
+
+def _skor_ragam(teks: str):
+    kata = re.findall(r"[a-zéè]+", (teks or "").lower())
+    return sum(k in PENANDA_KRAMA for k in kata), sum(k in PENANDA_NGOKO for k in kata)
+
+
+def ragam_jawa(pertanyaan: str, riwayat) -> str:
+    """'krama' atau 'ngoko', dilihat dari pesan pengguna terbaru yang punya penanda ragam."""
+    for teks in [pertanyaan] + [p.get("text", "") for p in reversed(riwayat or []) if p.get("role") == "user"]:
+        k, n = _skor_ragam(teks)
+        if k or n:
+            return "krama" if k > n else "ngoko"
+    return "ngoko"
+
+
 PROMPT_JAWA = (
     "Kamu penerjemah bahasa Indonesia ke BASA JAWA KRAMA ALUS yang wajar dan sopan, seperti orang Jogja bicara "
     "dengan orang tua atau pelanggan. Pakai SATU ragam saja: krama alus, jangan dicampur ngoko, jangan dicampur bahasa Indonesia "
@@ -253,8 +282,34 @@ PROMPT_JAWA = (
 )
 
 
-def terjemah_jawa(hasil: dict) -> dict:
-    """Terjemahkan JAWABAN + CHIPS ke basa Jawa krama alus TANPA mengubah fakta.
+PROMPT_NGOKO = (
+    "Kamu penerjemah bahasa Indonesia ke BASA JAWA NGOKO sehari-hari khas Jogja yang wajar dan tetap sopan, seperti ngobrol "
+    "dengan pembeli langganan. Pakai SATU ragam saja: ngoko, jangan dicampur krama, jangan dicampur bahasa Indonesia "
+    "(kecuali istilah: NIB, PIRT, SPP-IRT, BPOM, KTP, NPWP, KBLI, OSS, alamat situs, angka, Rp). Kalimat pendek dan jelas.\n"
+    "ATURAN: terjemahkan APA ADANYA. Jangan menambah, mengurangi, atau mengubah fakta (perlu tetap perlu, tidak perlu tetap ora perlu, angka tetap). "
+    "Jangan menambah kalimat pembuka, doa, harapan, atau komentar soal bahasa. Panggilan (Juragan/Pak/Bu/Mas/Mbak) biarkan persis. Tanpa markdown.\n"
+    "KOSAKATA: sudah=wis, belum=durung, tidak/nggak=ora, harus/wajib=kudu, perlu=perlu, punya=duwe, untuk/buat=kanggo, "
+    "karena=merga, dan=karo, atau=utawa, lalu=terus, dulu=dhisik, yang=sing, ada=ana, bisa=iso, mau=arep, nanti=mengko, "
+    "kalau=yen, caranya=carane, gampang=gampang, berapa=pira, apa=apa, bagaimana=piye, hari=dina, bulan=sasi, tahun=taun, "
+    "bayar=mbayar, basah=teles, kering=garing, awet=awet, cepat basi=gampang basi, kemasan=bungkusan, jualan=dodolan, siapkan=siapke.\n\n"
+    "CONTOH 1\nMasukan:\nJAWABAN: Perlu, Juragan. NIB itu wajib didaftarkan dulu karena jadi syarat buat urus PIRT dan sertifikat halal. "
+    "Juragan sudah punya NIB belum?\nCHIPS: Sudah punya NIB | Belum, caranya gimana?\n"
+    "Keluaran:\nJAWABAN: Perlu, Juragan. NIB kuwi kudu didaftarke dhisik, merga dadi syarat kanggo ngurus PIRT karo sertifikat halal. "
+    "Juragan wis duwe NIB durung?\nCHIPS: Wis duwe NIB | Durung, carane piye?\n\n"
+    "CONTOH 2\nMasukan:\nJAWABAN: Caranya gampang, Juragan: buka oss.go.id lewat HP atau laptop, lalu isi KTP, NPWP, KBLI, dan alamat usaha. "
+    "Biayanya gratis. Juragan sudah siapkan KTP belum?\nCHIPS: Sudah siap | Apa itu KBLI?\n"
+    "Keluaran:\nJAWABAN: Carane gampang, Juragan: bukak oss.go.id lewat HP utawa laptop, terus isi KTP, NPWP, KBLI, karo alamat usaha. "
+    "Gratis kok. Juragan wis nyiapke KTP durung?\nCHIPS: Wis siap | KBLI kuwi apa?\n\n"
+    "CONTOH 3\nMasukan:\nJAWABAN: Nggak perlu PIRT kok, Juragan, karena bakpia basah cuma tahan kurang dari 7 hari. "
+    "Yang penting punya NIB dulu. Juragan jualannya di mana?\nCHIPS: Di rumah | Online\n"
+    "Keluaran:\nJAWABAN: Ora perlu PIRT kok, Juragan, merga bakpia teles mung awet kurang seka 7 dina. "
+    "Sing penting duwe NIB dhisik. Juragan dodolan neng ngendi?\nCHIPS: Neng omah | Online\n\n"
+    "Balas persis dengan format:\nJAWABAN: ...\nCHIPS: ... | ... | ..."
+)
+
+
+def terjemah_jawa(hasil: dict, ragam: str = "ngoko") -> dict:
+    """Terjemahkan JAWABAN + CHIPS ke basa Jawa (ragam ikut pengguna: krama/ngoko) TANPA mengubah fakta.
     Jawaban dibuat dulu dalam bahasa Indonesia (lebih akurat), baru diterjemahkan."""
     sumber = "JAWABAN: " + hasil["jawaban"] + "\nCHIPS: " + " | ".join(hasil.get("chips", []))
     for model_t, client_t in ((m, c) for m in GROQ_MODELS[:2] for c in GROQ_CLIENTS):
@@ -263,7 +318,7 @@ def terjemah_jawa(hasil: dict) -> dict:
             model=model_t,
             **({"reasoning_effort": "low"} if model_t.startswith("openai/gpt-oss") else {}),
             messages=[
-                {"role": "system", "content": PROMPT_JAWA},
+                {"role": "system", "content": PROMPT_JAWA if ragam == "krama" else PROMPT_NGOKO},
                 {"role": "user", "content": sumber},
             ],
             temperature=0.1,
@@ -277,6 +332,7 @@ def terjemah_jawa(hasil: dict) -> dict:
         if jawa["chips"]:
             hasil["chips"] = jawa["chips"]
         hasil["bahasa"] = "jawa"
+        hasil["ragam"] = ragam
         return hasil
       except Exception as e:                    # coba kunci/model berikutnya; kalau semua gagal tetap kirim versi Indonesia
         print(f"[WARN] terjemah Jawa ({model_t}) gagal: {type(e).__name__}: {str(e)[:150]}")
@@ -390,12 +446,14 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
                   "Di awal jawaban, ingatkan singkat dan ramah supaya data itu tidak diketik di sini, "
                   "cukup diisi langsung di situs resmi (misal oss.go.id). Lalu jawab pertanyaannya.") if disensor else ""
     jawa = mau_jawa(pertanyaan, riwayat)
+    ragam = ragam_jawa(pertanyaan, riwayat) if jawa else None
 
     # Alur profil usaha: kenalan -> konfirmasi (human-in-the-loop) -> rekomendasi dari rules.json.
     # Kalau bukan tahapnya atau ada yang gagal, lanjut ke jawaban RAG biasa (profil tetap dipakai).
     try:
         respon_alur, profil_alur = alur_profil.alur(pertanyaan, riwayat, profil, jawa, GROQ_CLIENTS,
-                                                    omzet_setahun, _rp, minta_bahasa=bool(_MINTA_JAWA.search(pertanyaan)))
+                                                    omzet_setahun, _rp, minta_bahasa=bool(_MINTA_JAWA.search(pertanyaan)),
+                                                    ragam=ragam or "ngoko")
     except Exception as e:
         print(f"[WARN] alur profil gagal: {type(e).__name__}: {str(e)[:200]}")
         respon_alur, profil_alur = None, profil
@@ -403,7 +461,7 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
         if disensor:
             respon_alur["jawaban"] += ("\n\n⚠️ Data pribadi tadi sudah saya sembunyikan. Nggak usah diketik di sini ya, "
                                        "cukup diisi langsung di situs resmi.")
-        respon_alur.update({"disensor": disensor, "bahasa": "jawa" if jawa else "indonesia",
+        respon_alur.update({"disensor": disensor, "bahasa": "jawa" if jawa else "indonesia", "ragam": ragam,
                             "total_s": round(time.time() - t0, 2)})
         return respon_alur
     profil = profil_alur or profil
@@ -453,7 +511,7 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
             # buang kalimat komentar soal bahasa ("saya coba jawab pakai bahasa Jawa")
             hasil["jawaban"] = _META_BAHASA.sub("", hasil["jawaban"]).strip() or hasil["jawaban"]
             if jawa:
-                hasil = terjemah_jawa(hasil)
+                hasil = terjemah_jawa(hasil, ragam)
                 hasil["total_s"] = round(time.time() - t0, 2)
             return hasil
         except Exception as e:
