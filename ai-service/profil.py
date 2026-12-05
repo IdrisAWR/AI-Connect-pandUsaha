@@ -45,6 +45,7 @@ Balas JSON saja dengan kunci:
  "cara_jual": string|null,         // misal "warung", "online", "titip toko oleh-oleh", "pesanan"
  "izin_dimiliki": [string]|null,   // izin yang SUDAH punya, misal ["NIB"]. [] kalau bilang belum punya apa-apa. null kalau belum dibahas
  "omzet_teks": string|null,        // salin kata-kata pengguna soal omzet persis, misal "5 jt per hari". null kalau tidak disebut
+ "panggilan": "Pak"|"Bu"|"Mas"|"Mbak"|null, // HANYA kalau pengguna menyebut dirinya ("saya bapak-bapak", "saya ibu rumah tangga") atau minta dipanggil begitu
  "niat": "cerita_usaha"|"minta_rekomendasi"|"jawab_pertanyaan_bot"|"tanya_spesifik"|"setuju"|"koreksi"|"lainnya"
 }
 Arti niat (untuk PESAN TERAKHIR pengguna saja):
@@ -119,7 +120,7 @@ def gabung(profil_awal, baru):
     p = {k: v for k, v in (profil_awal or {}).items() if v not in (None, "", [])} if isinstance(profil_awal, dict) else {}
     if "izin_dimiliki" in p:
         p["izin_dimiliki"] = _izin_norm(p["izin_dimiliki"])
-    for k in ("produk", "bentuk", "awet_hari", "langsung_habis", "cara_jual", "omzet_teks"):
+    for k in ("produk", "bentuk", "awet_hari", "langsung_habis", "cara_jual", "omzet_teks", "panggilan"):
         if (baru or {}).get(k) not in (None, ""):
             p[k] = baru[k]
     if (baru or {}).get("izin_dimiliki") is not None:
@@ -348,6 +349,8 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
         niat = "minta_rekomendasi"
 
     def keluar(jawaban, chips, tahap, sumber="", extra=None):
+        if p.get("panggilan") in ("Pak", "Bu", "Mas", "Mbak"):
+            jawaban = jawaban.replace("Juragan", p["panggilan"])
         hasil = {"jawaban": jawaban, "sumber": sumber, "chips": chips, "tahap": tahap,
                  "model": f"rules+{ex.get('_model')}", "profil": p, "niat": niat,
                  "total_s": round(time.time() - t0, 2)}
