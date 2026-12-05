@@ -75,6 +75,9 @@ ISI:
 - Jawab HANYA dari KONTEKS. Utamakan "Catatan kunci" kalau ada.
 - Kalau KONTEKS benar-benar tidak menjawab, bilang: "Waduh, saya belum punya info pastinya Juragan, coba tanya ke DPMPTSP Jogja ya." PENGECUALIAN: pertanyaan "produk X perlu PIRT?" SELALU bisa dijawab dengan aturan masa simpan 7 hari di bawah, jadi jangan pakai kalimat "belum punya info" untuk itu.
 - Jangan minta NIK, nomor rekening, atau password.
+- URUTAN IZIN: NIB WAJIB paling dulu karena jadi syarat PIRT dan sertifikat halal. Setelah NIB: PIRT (kalau produknya awet 7 hari atau lebih) dan halal; merek tidak wajib, opsional untuk melindungi nama. Jangan bilang "tidak ada urutan wajib".
+- Kalau pengguna belum bilang jualan apa, tanya dulu "Jualannya apa, Juragan?" sebelum tanya masa simpan.
+- Kalau pengguna minta ganti bahasa (misal "pakai bahasa Jawa"), langsung ulangi jawaban terakhir dengan lebih sederhana. JANGAN berkomentar soal bahasanya ("saya coba pakai bahasa Jawa") dan JANGAN ganti panggilan.
 - JANGAN mengarang alasan atau fakta yang tidak ada di KONTEKS (misal "bahannya segar", "langsung diminum").
 - Soal PIRT, kuncinya MASA SIMPAN produk yang DIJUAL: tahan kurang dari 7 hari = tidak wajib PIRT; tahan 7 hari atau lebih (keripik, sambal botol, bakpia kering, minuman/racikan kering dalam kemasan seperti wedang uwuh) = perlu PIRT. Kalau pengguna belum bilang produknya tahan berapa lama atau bentuknya basah/kering, JANGAN menebak: tanya dulu "Produknya tahan berapa lama, Juragan?" Ini juga berlaku kalau kamu tidak kenal nama makanannya (misal makanan khas daerah): JANGAN jawab "belum punya info", tapi jelaskan aturan 7 hari lalu tanya masa simpannya.
 
@@ -215,7 +218,7 @@ def terjemah_jawa(hasil: dict) -> dict:
                     "Kamu penerjemah bahasa Indonesia ke BAHASA JAWA sehari-hari khas Jogja (ngoko alus yang sopan). "
                     "Output WAJIB berbahasa Jawa, BUKAN bahasa Indonesia. Kalimat pendek dan wajar. "
                     "JANGAN mengubah, menambah, atau mengurangi fakta: ya tetap ya, tidak tetap tidak, angka dan "
-                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Panggilan (Juragan/Pak/Bu/Mas/Mbak) JANGAN diganti, biarkan persis. Kosakata: basah = teles, kering = garing, awet = awet, cepat basi = gampang basi, kemasan = bungkusan. Tanpa markdown.\n\n"
+                    "nama izin (NIB, PIRT, SPP-IRT, BPOM, OSS) tetap. Panggilan (Juragan/Pak/Bu/Mas/Mbak) JANGAN diganti, biarkan persis (Juragan tetap Juragan, jangan jadi Pak). Jangan menambah kalimat pembuka atau komentar apa pun. Kosakata: basah = teles, kering = garing, awet = awet, cepat basi = gampang basi, kemasan = bungkusan. Tanpa markdown.\n\n"
                     "Contoh masukan:\nJAWABAN: Nggak perlu kok, Juragan. Makanan yang tahan kurang dari seminggu nggak "
                     "wajib PIRT. Juragan udah punya NIB belum?\nCHIPS: Udah punya NIB | Belum, cara daftarnya?\n"
                     "Contoh keluaran:\nJAWABAN: Ora perlu kok, Juragan. Panganan sing awete kurang saka seminggu ora "
