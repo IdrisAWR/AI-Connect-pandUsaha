@@ -85,3 +85,27 @@ return $res->json();
 6. Di Laravel: `RAG_URL=https://<username>-pemandu-izin-rag.hf.space`
 
 Catatan: Space gratis "tidur" kalau lama tidak dipakai; buka `/health` 1–2 menit sebelum demo biar bangun.
+
+
+## Jalankan lokal (untuk integrasi Laravel)
+```bash
+cd ai-service
+python -m venv venv && venv\Scripts\activate        # Mac/Linux: source venv/bin/activate
+python -m pip install -r requirements.txt
+copy .env.example .env                                # isi GROQ_API_KEY
+python -m uvicorn main:app --port 8000
+```
+Cek: `http://127.0.0.1:8000/health`, halaman uji: `http://127.0.0.1:8000/tes`, dokumentasi API: `http://127.0.0.1:8000/docs`.
+
+## Deploy ke Render (gratis, mode ringan)
+Render free tier punya RAM 512 MB, jadi pakai `requirements-render.txt` (tanpa PyTorch). Service otomatis jalan di mode **BM25 saja**; akurasi 6/6 pada tes evaluasi karena catatan kunci ikut di index.
+
+| Setting | Nilai |
+|---|---|
+| Root Directory | `ai-service` |
+| Runtime | Python 3 |
+| Build Command | `pip install -r requirements-render.txt` |
+| Start Command | `uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Environment | `GROQ_API_KEY` (rahasia), `BM25_ONLY=1`, `PYTHON_VERSION=3.12.8` |
+
+Server gratis tidur setelah ±15 menit tanpa request; buka `/health` 1–2 menit sebelum demo.
