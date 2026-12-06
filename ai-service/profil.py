@@ -434,7 +434,7 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
                          r"cara|carane|caranipun|kena pajak|omzet|omset)\b", q)
     jawab_kenalan = _bertanda(bot_akhir, TANDA_TANYA) and "?" not in q and len(q.split()) <= 6
     if spesifik and not jawab_kenalan and not (_bertanda(bot_akhir, TANDA_RANGKUM) or _bertanda(bot_akhir, TANDA_KOREKSI)) \
-            and niat not in ("setuju", "koreksi") and not re.search(r"(?i)(izin|ijin|perizinan)\s*(apa|opo|menapa)", q):
+            and niat not in ("setuju", "koreksi") and not re.search(r"(?i)(izin|ijin|perizinan|perijinan)\w*\s*(apa|opo|menapa)|urus apa|ngurus apa", q):
         niat = "tanya_spesifik"         # pertanyaan aturan tertentu -> jawab langsung (RAG), profil tetap dicatat
     elif niat in ("lainnya", "tanya_spesifik") and _MINTA_SARAN.search(q):
         niat = "minta_rekomendasi"
