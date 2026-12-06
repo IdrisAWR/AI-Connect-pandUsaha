@@ -26,13 +26,28 @@ function status({ days_left }: Document): [string, string] {
     return [t('Berakhir :days hari lagi', { days: days_left }), days_left <= 90 ? 'text-primary' : 'text-success'];
 }
 
+// Years of validity counted from the issue date; other types have none, so their end date is left alone.
+const VALID_YEARS: Record<string, number> = { PIRT: 5, Merek: 10 };
+
+function endDate(issued: string, type: string): string | null {
+    const years = VALID_YEARS[type];
+    if (!years || !issued) return null;
+
+    const [y, m, d] = issued.split('-').map(Number);
+    const day = Math.min(d, new Date(Date.UTC(y + years, m, 0)).getUTCDate());
+
+    return new Date(Date.UTC(y + years, m - 1, day)).toISOString().slice(0, 10);
+}
+
 export default function Documents({ documents, types, pushKey }: { documents: Document[]; types: string[]; pushKey: string | null }) {
     const [editing, setEditing] = useState<number | null>(null);
+    const [issued, setIssued] = useState('');
     const form = useForm({ type: types[0], name: '', expires_at: '' });
     const { data, setData, errors, processing } = form;
 
     const reset = () => {
         setEditing(null);
+        setIssued('');
         setData({ type: types[0], name: '', expires_at: '' });
         form.clearErrors();
     };
@@ -47,8 +62,15 @@ export default function Documents({ documents, types, pushKey }: { documents: Do
 
     const edit = (document: Document) => {
         setEditing(document.id);
+        setIssued('');
         setData({ type: document.type, name: document.name, expires_at: document.expires_at ?? '' });
         window.document.getElementById('name')?.focus();
+    };
+
+    // Filling the issue date proposes an end date; the end date stays editable.
+    const fill = (type: string, issuedAt: string) => {
+        setIssued(issuedAt);
+        setData((current) => ({ ...current, type, expires_at: endDate(issuedAt, type) ?? current.expires_at }));
     };
 
     const remove = (document: Document) => {
@@ -115,7 +137,7 @@ export default function Documents({ documents, types, pushKey }: { documents: Do
                         <select
                             id="type"
                             value={data.type}
-                            onChange={(e) => setData('type', e.target.value)}
+                            onChange={(e) => fill(e.target.value, issued)}
                             className="bg-card border-input focus-visible:ring-ring h-12 rounded-md border px-3 focus-visible:ring-2 focus-visible:outline-hidden"
                         >
                             {types.map((type) => (
@@ -132,9 +154,13 @@ export default function Documents({ documents, types, pushKey }: { documents: Do
                         <InputError message={errors.name} />
                     </div>
                     <div className="grid gap-2">
+                        <Label htmlFor="issued_at">{t('Tanggal terbit (opsional)')}</Label>
+                        <Input id="issued_at" type="date" value={issued} onChange={(e) => fill(data.type, e.target.value)} />
+                    </div>
+                    <div className="grid gap-2">
                         <Label htmlFor="expires_at">{t('Tanggal berakhir')}</Label>
                         <p id="expires-help" className="text-muted-foreground text-xs">
-                            {t('Isi sesuai yang tertulis di dokumen. Kosongkan jika tidak ada masa berlaku.')}
+                            {t('Nggak tahu? Isi tanggal terbit aja, kami hitungkan. Atau tanya di chat.')}
                         </p>
                         <Input
                             id="expires_at"
