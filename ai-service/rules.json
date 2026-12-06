@@ -9,8 +9,8 @@
       "logika": "Selalu wajib untuk semua pelaku usaha, dan jadi syarat izin lain (PIRT, halal). Diurus paling dulu.",
       "biaya": "Gratis (Rp0) lewat oss.go.id",
       "masa_berlaku_tahun": null,
-      "masa_berlaku_teks": "Berlaku selama usaha berjalan, tidak perlu diperpanjang",
-      "dasar": "PP 28/2025",
+      "masa_berlaku_teks": "Berlaku selama usaha berjalan, tidak perlu diperpanjang (PP 28/2025 Pasal 206 ayat (9))",
+      "dasar": "PP 28/2025 Pasal 206 ayat (9)",
       "alasan": {
         "id": "buat semua usaha dan jadi syarat izin lain, gratis lewat oss.go.id",
         "krama": "kangge sedaya usaha lan dados syarat izin sanesipun, gratis lewat oss.go.id",
@@ -24,7 +24,7 @@
       "logika": "Wajib kalau pangan olahan rumahan yang dijual dalam kemasan dan awet 7 hari atau lebih. Tidak wajib kalau umur simpan kurang dari 7 hari atau pangan siap saji (Pasal 3 ayat (3)). Pangan beku/disimpan dingin: perlu dicek ke BBPOM.",
       "biaya": "Tidak diatur di Peraturan BPOM 4/2024 (biaya tidak tersedia); biaya penyuluhan (PKP) dan cek dapur tanyakan ke Dinkes kabupaten/kota",
       "masa_berlaku_tahun": 5,
-      "masa_berlaku_teks": "5 tahun, perpanjang paling lambat 1 bulan sebelum habis",
+      "masa_berlaku_teks": "5 tahun, perpanjang paling lambat 1 bulan sebelum habis (Peraturan BPOM 4/2024 Pasal 22-23)",
       "dasar": "Peraturan BPOM 4/2024 Pasal 3 ayat (3), Pasal 22-23",
       "alasan": {
         "id": "karena produknya awet 7 hari lebih dan dijual dalam kemasan",
@@ -48,8 +48,8 @@
       "nama": "Izin edar BPOM MD",
       "logika": "Pangan beku atau yang harus disimpan dingin biasanya tidak bisa lewat PIRT dan diarahkan ke izin edar BPOM MD. Dasar pastinya belum ada di dokumen kita, jadi statusnya 'perlu dicek' ke Balai Besar POM Yogyakarta.",
       "biaya": "Tidak tersedia di dokumen kita; tanyakan ke Balai Besar POM Yogyakarta",
-      "masa_berlaku_tahun": 5,
-      "masa_berlaku_teks": "5 tahun",
+      "masa_berlaku_tahun": null,
+      "masa_berlaku_teks": "Belum terverifikasi di dokumen kami; tanyakan ke Balai Besar POM Yogyakarta",
       "dasar": "Belum terverifikasi di dokumen kita (konsultasi BBPOM Yogyakarta)",
       "alasan": {
         "id": "produk beku/dingin biasanya nggak bisa lewat PIRT, pastikan dulu ke Balai Besar POM Yogyakarta (izin BPOM MD)",
@@ -64,8 +64,8 @@
       "logika": "Wajib untuk makanan/minuman usaha mikro dan kecil, dengan masa penahapan sampai 17 Oktober 2028 (diperpanjang Oktober 2026). Bisa gratis lewat self-declare kalau bahan dan prosesnya sederhana.",
       "biaya": "Gratis lewat self-declare (kuota SEHATI); reguler UMK sekitar Rp650.000",
       "masa_berlaku_tahun": null,
-      "masa_berlaku_teks": "Berlaku selama bahan dan cara produksi tidak berubah",
-      "dasar": "PP 42/2024 Pasal 160 (diubah Okt 2026)",
+      "masa_berlaku_teks": "Berlaku selama komposisi bahan dan proses produksi tidak berubah (PP 42/2024 Pasal 88 ayat (2))",
+      "dasar": "PP 42/2024 Pasal 88 ayat (2) (masa berlaku), Pasal 160 diubah Okt 2026 (tenggat)",
       "alasan": {
         "id": "paling lambat 17 Okt 2028, bisa gratis lewat self-declare",
         "krama": "paling lambat 17 Okt 2028, saged gratis lewat self-declare",
