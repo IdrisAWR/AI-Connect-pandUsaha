@@ -370,6 +370,39 @@ _MINTA_SARAN = re.compile(
     r"(saya|aku|kula|kulo) (jual|jualan|usaha|buka|sadeyan|dodolan)|(jualan|usaha) saya")
 
 
+# Jawaban chip kenalan dikenali langsung (tanpa AI), semua bahasa
+_CHIP_AWET = [
+    (r"habis sehari|telas sedinten|entek sedina", {"awet_hari": 1, "langsung_habis": True}),
+    (r"2.?6 (hari|dinten|dina)", {"awet_hari": 4}),
+    (r"seminggu lebih|langkung seminggu|luwih seminggu", {"awet_hari": 7}),
+    (r"dibekukan|dipunbekukaken|dibekukke|frozen", {"bentuk": "beku"}),
+]
+_CHIP_IZIN = [
+    (r"belum punya apa|dereng gadhah menapa|durung duwe apa", []),
+    (r"nib \+ pirt|nib kaliyan pirt|nib karo pirt", ["NIB", "PIRT"]),
+    (r"nib \+ halal|nib kaliyan halal|nib karo halal", ["NIB", "HALAL"]),
+    (r"baru nib|nembe nib|lagi nib", ["NIB"]),
+]
+_CHIP_PRODUK = [
+    (r"^makanan basah$|^panganan teles$", {"produk": "makanan basah", "bentuk": "basah"}),
+    (r"^makanan kering|^panganan garing", {"produk": "makanan kering/kemasan", "bentuk": "kering"}),
+    (r"^minuman$|^unjukan$|^ombenan$", {"produk": "minuman", "bentuk": "minuman"}),
+    (r"^frozen food$", {"produk": "frozen food", "bentuk": "beku"}),
+]
+
+
+def _isi_dari_chip(q, p):
+    t = q.strip().lower()
+    for pola, isi in _CHIP_AWET + _CHIP_PRODUK:
+        if re.search(pola, t):
+            p.update(isi)
+    for pola, izin in _CHIP_IZIN:
+        if re.search(pola, t):
+            p["izin_dimiliki"] = list(izin)
+            break
+    return p
+
+
 def _bot_terakhir(riwayat):
     return next((p.get("text", "") for p in reversed(riwayat or []) if p.get("role") != "user"), "")
 
@@ -389,6 +422,8 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
     if ex is None:
         return None, gabung(profil_awal, {})
     p = gabung(profil_awal, ex)
+    if _bertanda(bot_akhir, TANDA_TANYA):
+        p = _isi_dari_chip(q, p)
     if not p.get("produk"):        # AI nggak nangkep produknya (misal kalimat krama) -> cari pakai pola kata
         for teks in [q] + [x.get("text", "") for x in reversed(riwayat) if x.get("role") == "user"]:
             if produk_dari_teks(teks):
