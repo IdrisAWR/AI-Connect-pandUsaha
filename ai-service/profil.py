@@ -6,7 +6,7 @@ Pembagian kerja:
   - Rules     : menentukan izin wajib, urutan, dan pajak dari rules.json (bukan dari AI).
 
 Tanpa state di server: tahap ditentukan dari riwayat chat yang dikirim frontend.
-Penanda tahap ada di awal pesan bot: 📝 pertanyaan kenalan, 📋 rangkuman, ✏️ minta koreksi, 🗺️ rekomendasi.
+Penanda tahap di awal pesan bot: tak kelihatan (pertanyaan kenalan / minta koreksi), 📋 rangkuman, 🗺️ rekomendasi.
 Kalau apa pun gagal, fungsi `alur` mengembalikan None dan main.py lanjut ke jawaban RAG biasa.
 """
 import json
@@ -20,7 +20,25 @@ IZIN = {r["id"]: r for r in RULES["izin"]}
 MODEL_EKSTRAK = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
 MAKS_TANYA = 3
 
-TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM = "📝", "📋", "✏️", "🗺️"
+# Penanda tahap di awal pesan bot. Pertanyaan kenalan & minta koreksi pakai karakter TAK KELIHATAN
+# (\u2060 / \u2063) supaya tidak ada ikon aneh di layar; rangkuman & rekomendasi tetap pakai 📋 / 🗺️ sebagai judul.
+TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM = "\u2060", "📋", "\u2063", "🗺️"
+CHIP_KOREKSI = "✏️"
+_LAMA = {"\u2060": "📝", "\u2063": "✏️"}          # pesan versi lama (sebelum 6 Des 08.45) masih dikenali
+# Cadangan kalau karakter tak kelihatan hilang di jalan: kenali dari kalimat template
+_CIRI = {
+    "\u2060": ("ceritain dulu ya", "awet berapa lama", "udah punya izin apa", "cariyosaken rumiyin", "awet pinten dinten",
+               "sampun gadhah izin menapa", "critakke sik", "awet pirang dina", "wis duwe izin apa"),
+    "\u2063": ("bagian mana yang salah", "ingkang lepat ingkang pundi", "sing salah sing endi"),
+}
+
+
+def _bertanda(teks, tanda):
+    """True kalau pesan bot ini tahap `tanda` (pakai penanda, penanda lama, atau ciri kalimatnya)."""
+    t = (teks or "").lstrip(" \n")
+    if t.startswith(tanda) or (tanda in _LAMA and t.startswith(_LAMA[tanda])):
+        return True
+    return tanda in _CIRI and any(c in t.lower() for c in _CIRI[tanda])
 
 _IZIN_ALIAS = [
     ("NIB", r"\bnib\b|nomor induk berusaha|oss"),
@@ -194,13 +212,13 @@ T = {
     "id": {
         "label": {"sudah": "sudah punya", "wajib": "wajib", "wajib_bertahap": "wajib bertahap", "cek": "perlu dicek",
                   "opsional": "opsional", "tidak_perlu": "nggak perlu"},
-        "tanya_produk": ("📝 Biar saya bisa susun urutan izinnya, ceritain dulu ya, Juragan: jualannya apa?",
+        "tanya_produk": ("\u2060Biar saya bisa susun urutan izinnya, ceritain dulu ya, Juragan: jualannya apa?",
                          ["Makanan basah", "Makanan kering/kemasan", "Minuman", "Frozen food"]),
-        "tanya_awet": ("📝 Oke, {produk} ya 👍 Biasanya awet berapa lama, Juragan?",
+        "tanya_awet": ("\u2060Oke, {produk} ya 👍 Biasanya awet berapa lama, Juragan?",
                        ["Habis sehari", "2–6 hari", "Seminggu lebih", "Dibekukan"]),
-        "tanya_izin": ("📝 Sip. Sekarang udah punya izin apa aja, Juragan?",
+        "tanya_izin": ("\u2060Sip. Sekarang udah punya izin apa aja, Juragan?",
                        ["Belum punya apa-apa", "Baru NIB", "NIB + PIRT", "NIB + halal"]),
-        "koreksi": "✏️ Siap, bagian mana yang salah, Juragan? Tulis aja yang benar, misalnya \"awetnya cuma 3 hari\" atau \"udah punya PIRT\".",
+        "koreksi": "\u2063Siap, bagian mana yang salah, Juragan? Tulis aja yang benar, misalnya \"awetnya cuma 3 hari\" atau \"udah punya PIRT\".",
         "awet_beku": "dibekukan / disimpan dingin", "awet_belum": "belum tahu",
         "awet_kering": "kemungkinan seminggu lebih (kering), betulkan kalau salah",
         "awet_basah": "kemungkinan kurang dari seminggu (basah), betulkan kalau salah",
@@ -221,13 +239,13 @@ T = {
     "krama": {
         "label": {"sudah": "sampun gadhah", "wajib": "wajib", "wajib_bertahap": "wajib alon-alon", "cek": "perlu dipunpriksa",
                   "opsional": "pilihan", "tidak_perlu": "mboten perlu"},
-        "tanya_produk": ("📝 Supados saged kula susunaken urutan izinipun, cariyosaken rumiyin nggih, Juragan: sadeyan menapa?",
+        "tanya_produk": ("\u2060Supados saged kula susunaken urutan izinipun, cariyosaken rumiyin nggih, Juragan: sadeyan menapa?",
                          ["Panganan teles", "Panganan garing/bungkusan", "Unjukan", "Frozen food"]),
-        "tanya_awet": ("📝 Inggih, {produk} 👍 Biasanipun awet pinten dinten, Juragan?",
+        "tanya_awet": ("\u2060Inggih, {produk} 👍 Biasanipun awet pinten dinten, Juragan?",
                        ["Telas sedinten", "2–6 dinten", "Langkung seminggu", "Dipunbekukaken"]),
-        "tanya_izin": ("📝 Sae. Sakmenika sampun gadhah izin menapa kemawon, Juragan?",
+        "tanya_izin": ("\u2060Sae. Sakmenika sampun gadhah izin menapa kemawon, Juragan?",
                        ["Dereng gadhah menapa-menapa", "Nembe NIB", "NIB kaliyan PIRT", "NIB kaliyan halal"]),
-        "koreksi": "✏️ Inggih, ingkang lepat ingkang pundi, Juragan? Serat kemawon ingkang leres, upaminipun \"awetipun namung 3 dinten\" utawi \"sampun gadhah PIRT\".",
+        "koreksi": "\u2063Inggih, ingkang lepat ingkang pundi, Juragan? Serat kemawon ingkang leres, upaminipun \"awetipun namung 3 dinten\" utawi \"sampun gadhah PIRT\".",
         "awet_beku": "dipunbekukaken / dipunsimpen asrep", "awet_belum": "dereng mangertos",
         "awet_kering": "kinten-kinten langkung seminggu (garing), mangga dipunleresaken menawi lepat",
         "awet_basah": "kinten-kinten kirang saking seminggu (teles), mangga dipunleresaken menawi lepat",
@@ -248,13 +266,13 @@ T = {
     "ngoko": {
         "label": {"sudah": "wis duwe", "wajib": "wajib", "wajib_bertahap": "wajib bertahap", "cek": "kudu dicek",
                   "opsional": "pilihan", "tidak_perlu": "ora perlu"},
-        "tanya_produk": ("📝 Ben aku iso nyusun urutan izine, critakke sik yo, Juragan: dodolan apa?",
+        "tanya_produk": ("\u2060Ben aku iso nyusun urutan izine, critakke sik yo, Juragan: dodolan apa?",
                          ["Panganan teles", "Panganan garing/bungkusan", "Ombenan", "Frozen food"]),
-        "tanya_awet": ("📝 Oke, {produk} yo 👍 Biasane awet pirang dina, Juragan?",
+        "tanya_awet": ("\u2060Oke, {produk} yo 👍 Biasane awet pirang dina, Juragan?",
                        ["Entek sedina", "2–6 dina", "Luwih seminggu", "Dibekukke (frozen)"]),
-        "tanya_izin": ("📝 Sip. Saiki wis duwe izin apa wae, Juragan?",
+        "tanya_izin": ("\u2060Sip. Saiki wis duwe izin apa wae, Juragan?",
                        ["Durung duwe apa-apa", "Lagi NIB tok", "NIB karo PIRT", "NIB karo halal"]),
-        "koreksi": "✏️ Oke, sing salah sing endi, Juragan? Tulisen wae sing bener, contone \"awete mung 3 dina\" utawa \"wis duwe PIRT\".",
+        "koreksi": "\u2063Oke, sing salah sing endi, Juragan? Tulisen wae sing bener, contone \"awete mung 3 dina\" utawa \"wis duwe PIRT\".",
         "awet_beku": "dibekukke / disimpen adhem", "awet_belum": "durung ngerti",
         "awet_kering": "kira-kira luwih seminggu (garing), benerke yen salah",
         "awet_basah": "kira-kira kurang seka seminggu (teles), benerke yen salah",
@@ -361,10 +379,10 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
     t0 = time.time()
     b = (ragam if ragam in ("krama", "ngoko") else "ngoko") if jawa else "id"
     riwayat = riwayat or []
-    bot_akhir = _bot_terakhir(riwayat).lstrip()
-    sudah_rekom = any(p.get("role") != "user" and p.get("text", "").lstrip().startswith(TANDA_REKOM) for p in riwayat) \
+    bot_akhir = _bot_terakhir(riwayat).lstrip(" \n")
+    sudah_rekom = any(p.get("role") != "user" and _bertanda(p.get("text", ""), TANDA_REKOM) for p in riwayat) \
         or bool((profil_awal or {}).get("terkonfirmasi"))
-    n_tanya = sum(1 for p in riwayat if p.get("role") != "user" and p.get("text", "").lstrip().startswith(TANDA_TANYA))
+    n_tanya = sum(1 for p in riwayat if p.get("role") != "user" and _bertanda(p.get("text", ""), TANDA_TANYA))
     q = pertanyaan.strip()
 
     ex = ekstrak(clients, pertanyaan, riwayat)
@@ -379,8 +397,8 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
     niat = ex.get("niat") or "lainnya"
     spesifik = re.search(r"(?i)\b(pirt|spp-?irt|halal|merek|merk|bpom|pajak|npwp|nib|oss|biaya|berapa|pinten|syarat|berlaku|"
                          r"cara|carane|caranipun|kena pajak|omzet|omset)\b", q)
-    jawab_kenalan = bot_akhir.startswith(TANDA_TANYA) and "?" not in q and len(q.split()) <= 6
-    if spesifik and not jawab_kenalan and not bot_akhir.startswith((TANDA_RANGKUM, TANDA_KOREKSI)) \
+    jawab_kenalan = _bertanda(bot_akhir, TANDA_TANYA) and "?" not in q and len(q.split()) <= 6
+    if spesifik and not jawab_kenalan and not (_bertanda(bot_akhir, TANDA_RANGKUM) or _bertanda(bot_akhir, TANDA_KOREKSI)) \
             and niat not in ("setuju", "koreksi") and not re.search(r"(?i)(izin|ijin|perizinan)\s*(apa|opo|menapa)", q):
         niat = "tanya_spesifik"         # pertanyaan aturan tertentu -> jawab langsung (RAG), profil tetap dicatat
     elif niat in ("lainnya", "tanya_spesifik") and _MINTA_SARAN.search(q):
@@ -396,24 +414,24 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
         return hasil, p
 
     # 0. Minta ganti bahasa di tengah alur -> tampilkan ulang tahap terakhir dalam bahasa itu
-    if minta_bahasa and bot_akhir[:2] and any(bot_akhir.startswith(t) for t in (TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM)):
-        if bot_akhir.startswith(TANDA_RANGKUM):
+    if minta_bahasa and bot_akhir[:1] and any(_bertanda(bot_akhir, t) for t in (TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM)):
+        if _bertanda(bot_akhir, TANDA_RANGKUM):
             return keluar(*rangkuman(p, b), "konfirmasi")
-        if bot_akhir.startswith(TANDA_KOREKSI):
+        if _bertanda(bot_akhir, TANDA_KOREKSI):
             return keluar(T[b]["koreksi"], [], "koreksi")
-        if bot_akhir.startswith(TANDA_REKOM):
+        if _bertanda(bot_akhir, TANDA_REKOM):
             jaw, chips, sumber, daftar = teks_rekomendasi(p, b, omzet_setahun, rp)
             return keluar(jaw, chips, "rekomendasi", sumber, {"rekomendasi": daftar})
         sisa = kurang(p) or ["izin"]
         return keluar(*pertanyaan_kenalan(sisa[0], p, b), "kenalan")
 
     # 1. Rangkuman sedang menunggu konfirmasi
-    if bot_akhir.startswith(TANDA_RANGKUM):
+    if _bertanda(bot_akhir, TANDA_RANGKUM):
         if q.startswith("✅") or niat == "setuju":
             p["terkonfirmasi"] = True
             jaw, chips, sumber, daftar = teks_rekomendasi(p, b, omzet_setahun, rp)
             return keluar(jaw, chips, "rekomendasi", sumber, {"rekomendasi": daftar})
-        if q.startswith(TANDA_KOREKSI) and len(q) < 30:
+        if q.startswith(CHIP_KOREKSI) and len(q) < 30:
             return keluar(T[b]["koreksi"], [], "koreksi")
         if niat == "koreksi" or niat == "jawab_pertanyaan_bot" or niat == "cerita_usaha":
             jaw, chips = rangkuman(p, b)
@@ -421,14 +439,14 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
         return None, p    # pertanyaan lain -> RAG
 
     # 2. Baru minta koreksi -> pesan ini isinya koreksi
-    if bot_akhir.startswith(TANDA_KOREKSI):
+    if _bertanda(bot_akhir, TANDA_KOREKSI):
         jaw, chips = rangkuman(p, b)
         return keluar(jaw, chips, "konfirmasi")
 
     # 3. Kenalan (hanya kalau belum pernah direkomendasikan)
     if sudah_rekom:
         return None, p
-    lagi_kenalan = bot_akhir.startswith(TANDA_TANYA) and niat not in ("tanya_spesifik", "lainnya")
+    lagi_kenalan = _bertanda(bot_akhir, TANDA_TANYA) and niat not in ("tanya_spesifik", "lainnya")
     if niat in ("cerita_usaha", "minta_rekomendasi") or lagi_kenalan:
         sisa = kurang(p)
         if sisa and n_tanya < MAKS_TANYA:
