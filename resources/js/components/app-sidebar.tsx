@@ -44,7 +44,7 @@ export function AppSidebar() {
                     </SidebarMenuItem>
                     {item('/dashboard', t('Chat baru'), SquarePen)}
                     {item('/profil-usaha', t('Profil Usaha'), Store)}
-                    {item('/dokumen', t('Dokumen Saya'), FileClock)}
+                    {item('/dokumen', t('Notifikasi Pengingat'), FileClock)}
                 </SidebarMenu>
             </SidebarHeader>
 

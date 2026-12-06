@@ -58,12 +58,12 @@ export default function Documents({ documents, types, pushKey }: { documents: Do
     };
 
     return (
-        <AppLayout title={t('Dokumen Saya')}>
-            <Head title={t('Dokumen Saya')} />
+        <AppLayout title={t('Notifikasi Pengingat')}>
+            <Head title={t('Notifikasi Pengingat')} />
 
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-2">
-                    <h1 className="text-2xl font-semibold md:text-3xl">{t('Dokumen Saya')}</h1>
+                    <h1 className="text-2xl font-semibold md:text-3xl">{t('Notifikasi Pengingat')}</h1>
                     <p className="text-muted-foreground text-sm">{t('Catat masa berlaku izinmu. Nomor dokumen dan file tidak perlu.')}</p>
                 </header>
 
