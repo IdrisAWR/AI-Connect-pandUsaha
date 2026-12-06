@@ -6,7 +6,7 @@ Pembagian kerja:
   - Rules     : menentukan izin wajib, urutan, dan pajak dari rules.json (bukan dari AI).
 
 Tanpa state di server: tahap ditentukan dari riwayat chat yang dikirim frontend.
-Penanda tahap di awal pesan bot: tak kelihatan (pertanyaan kenalan / minta koreksi), 📋 rangkuman, 🗺️ rekomendasi.
+Penanda tahap di awal pesan bot: karakter tak kelihatan (kenalan, rangkuman, koreksi, rekomendasi).
 Kalau apa pun gagal, fungsi `alur` mengembalikan None dan main.py lanjut ke jawaban RAG biasa.
 """
 import json
@@ -21,15 +21,19 @@ MODEL_EKSTRAK = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"
 MAKS_TANYA = 3
 
 # Penanda tahap di awal pesan bot. Pertanyaan kenalan & minta koreksi pakai karakter TAK KELIHATAN
-# (\u2060 / \u2063) supaya tidak ada ikon aneh di layar; rangkuman & rekomendasi tetap pakai 📋 / 🗺️ sebagai judul.
-TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM = "\u2060", "📋", "\u2063", "🗺️"
+# (\u2060 kenalan, \u2062 rangkuman, \u2063 koreksi, \u2061 rekomendasi) supaya tidak ada ikon di layar.
+TANDA_TANYA, TANDA_RANGKUM, TANDA_KOREKSI, TANDA_REKOM = "\u2060", "\u2062", "\u2063", "\u2061"
 CHIP_KOREKSI = "✏️"
-_LAMA = {"\u2060": "📝", "\u2063": "✏️"}          # pesan versi lama (sebelum 6 Des 08.45) masih dikenali
+_CHIP_YA = re.compile(r"(?i)^\s*(✅\s*)?(bener|benar|betul|leres|iya|ya|nggih|inggih|sampun leres|cocok)\s*[.!]*\s*$")
+_CHIP_SALAH = re.compile(r"(?i)^\s*(✏️\s*)?(ada yang salah|wonten ingkang lepat|ana sing salah|salah)\s*[.!]*\s*$")
+_LAMA = {"\u2060": "📝", "\u2063": "✏️", "\u2062": "📋", "\u2061": "🗺️"}          # pesan versi lama (sebelum 6 Des 08.45) masih dikenali
 # Cadangan kalau karakter tak kelihatan hilang di jalan: kenali dari kalimat template
 _CIRI = {
     "\u2060": ("ceritain dulu ya", "awet berapa lama", "udah punya izin apa", "cariyosaken rumiyin", "awet pinten dinten",
                "sampun gadhah izin menapa", "critakke sik", "awet pirang dina", "wis duwe izin apa"),
     "\u2063": ("bagian mana yang salah", "ingkang lepat ingkang pundi", "sing salah sing endi"),
+    "\u2062": ("saya catat ya", "kula cathet nggih", "tak cathet yo"),
+    "\u2061": ("urutan izin buat", "urutan izin kangge", "urutan izin kanggo"),
 }
 
 
@@ -206,7 +210,6 @@ def rekomendasi(p):
 
 # ===================== TEKS (Indonesia, Jawa krama, Jawa ngoko) =====================
 # b = "id" | "krama" | "ngoko". Bahasa Jawa ikut ragam yang dipakai pengguna (lihat main.ragam_jawa).
-IKON = {"sudah": "✅", "wajib": "🔴", "wajib_bertahap": "🟡", "cek": "🟠", "opsional": "⚪", "tidak_perlu": "➖"}
 
 T = {
     "id": {
@@ -214,7 +217,7 @@ T = {
                   "opsional": "opsional", "tidak_perlu": "nggak perlu"},
         "tanya_produk": ("\u2060Biar saya bisa susun urutan izinnya, ceritain dulu ya, Juragan: jualannya apa?",
                          ["Makanan basah", "Makanan kering/kemasan", "Minuman", "Frozen food"]),
-        "tanya_awet": ("\u2060Oke, {produk} ya 👍 Biasanya awet berapa lama, Juragan?",
+        "tanya_awet": ("\u2060Oke, {produk} ya. Biasanya awet berapa lama, Juragan?",
                        ["Habis sehari", "2–6 hari", "Seminggu lebih", "Dibekukan"]),
         "tanya_izin": ("\u2060Sip. Sekarang udah punya izin apa aja, Juragan?",
                        ["Belum punya apa-apa", "Baru NIB", "NIB + PIRT", "NIB + halal"]),
@@ -224,24 +227,24 @@ T = {
         "awet_basah": "kemungkinan kurang dari seminggu (basah), betulkan kalau salah",
         "awet_habis": "langsung habis / dimakan di tempat", "awet_hari": "sekitar {n} hari",
         "izin_kosong": "belum punya", "produk_belum": "belum tahu",
-        "r_judul": "📋 Saya catat ya, Juragan:", "r_jualan": "Jualan", "r_cara": "Cara jual",
-        "r_izin": "Izin yang sudah ada", "r_tanya": "Bener begitu?", "chip_ya": "✅ Bener", "chip_salah": "✏️ Ada yang salah",
-        "k_judul": "🗺️ Urutan izin buat {produk} Juragan:",
+        "r_judul": "\u2062Saya catat ya, Juragan:", "r_jualan": "Jualan", "r_cara": "Cara jual",
+        "r_izin": "Izin yang sudah ada", "r_tanya": "Bener begitu?", "chip_ya": "Bener", "chip_salah": "Ada yang salah",
+        "k_judul": "\u2061Urutan izin buat {produk}, Juragan:",
         "k_mulai": "Mau mulai dari {nama} dulu? Saya pandu langkahnya.",
-        "k_lengkap": "Izin wajibnya udah lengkap 👏 Ada yang mau ditanyain lagi?",
+        "k_lengkap": "Izin wajibnya udah lengkap. Ada yang mau ditanyain lagi?",
         "cara": {"NIB": "Cara daftar NIB", "PIRT": "Cara urus PIRT", "BPOM": "Cara urus BPOM MD", "HALAL": "Cara daftar halal gratis"},
         "chip_lain": ["Cara daftar halal gratis", "Saya kena pajak nggak?"],
-        "p_belum": "💰 Pajak: kalau omzet setahun lewat Rp500 juta, kena 0,5% dari kelebihannya. Sebut aja omzetnya per hari/bulan, nanti saya hitungin.",
-        "p_lebih": "💰 Pajak: omzet sekitar {s} setahun, di atas Rp4,8 miliar, jadi nggak bisa pakai tarif 0,5%. Konsultasi ke KPP ya.",
-        "p_nol": "💰 Pajak: omzet sekitar {s} setahun, masih di bawah Rp500 juta, jadi belum kena pajak (Rp0).",
-        "p_kena": "💰 Pajak: omzet sekitar {s} setahun → yang kena pajak {k} (Rp500 juta pertama bebas) → pajak {b} setahun.",
+        "p_belum": "Pajak: kalau omzet setahun lewat Rp500 juta, kena 0,5% dari kelebihannya. Sebut aja omzetnya per hari/bulan, nanti saya hitungin.",
+        "p_lebih": "Pajak: omzet sekitar {s} setahun, di atas Rp4,8 miliar, jadi nggak bisa pakai tarif 0,5%. Konsultasi ke KPP ya.",
+        "p_nol": "Pajak: omzet sekitar {s} setahun, masih di bawah Rp500 juta, jadi belum kena pajak (Rp0).",
+        "p_kena": "Pajak: omzet sekitar {s} setahun → yang kena pajak {k} (Rp500 juta pertama bebas) → pajak {b} setahun.",
     },
     "krama": {
         "label": {"sudah": "sampun gadhah", "wajib": "wajib", "wajib_bertahap": "wajib alon-alon", "cek": "perlu dipunpriksa",
                   "opsional": "pilihan", "tidak_perlu": "mboten perlu"},
         "tanya_produk": ("\u2060Supados saged kula susunaken urutan izinipun, cariyosaken rumiyin nggih, Juragan: sadeyan menapa?",
                          ["Panganan teles", "Panganan garing/bungkusan", "Unjukan", "Frozen food"]),
-        "tanya_awet": ("\u2060Inggih, {produk} 👍 Biasanipun awet pinten dinten, Juragan?",
+        "tanya_awet": ("\u2060Inggih, {produk}. Biasanipun awet pinten dinten, Juragan?",
                        ["Telas sedinten", "2–6 dinten", "Langkung seminggu", "Dipunbekukaken"]),
         "tanya_izin": ("\u2060Sae. Sakmenika sampun gadhah izin menapa kemawon, Juragan?",
                        ["Dereng gadhah menapa-menapa", "Nembe NIB", "NIB kaliyan PIRT", "NIB kaliyan halal"]),
@@ -251,24 +254,24 @@ T = {
         "awet_basah": "kinten-kinten kirang saking seminggu (teles), mangga dipunleresaken menawi lepat",
         "awet_habis": "langsung telas / dipundhahar wonten panggenan", "awet_hari": "kinten-kinten {n} dinten",
         "izin_kosong": "dereng gadhah", "produk_belum": "dereng mangertos",
-        "r_judul": "📋 Kula cathet nggih, Juragan:", "r_jualan": "Sadeyan", "r_cara": "Cara sadeyan",
-        "r_izin": "Izin ingkang sampun wonten", "r_tanya": "Leres mekaten?", "chip_ya": "✅ Leres", "chip_salah": "✏️ Wonten ingkang lepat",
-        "k_judul": "🗺️ Urutan izin kangge {produk} Juragan:",
+        "r_judul": "\u2062Kula cathet nggih, Juragan:", "r_jualan": "Sadeyan", "r_cara": "Cara sadeyan",
+        "r_izin": "Izin ingkang sampun wonten", "r_tanya": "Leres mekaten?", "chip_ya": "Leres", "chip_salah": "Wonten ingkang lepat",
+        "k_judul": "\u2061Urutan izin kangge {produk}, Juragan:",
         "k_mulai": "Badhe miwiti saking {nama} rumiyin? Kula tuntun langkahipun.",
-        "k_lengkap": "Izin wajibipun sampun jangkep 👏 Wonten ingkang badhe dipuntakenaken malih?",
+        "k_lengkap": "Izin wajibipun sampun jangkep. Wonten ingkang badhe dipuntakenaken malih?",
         "cara": {"NIB": "Caranipun ndaftar NIB", "PIRT": "Caranipun ngurus PIRT", "BPOM": "Caranipun ngurus BPOM MD", "HALAL": "Caranipun halal gratis"},
         "chip_lain": ["Caranipun halal gratis", "Kula kena pajak mboten?"],
-        "p_belum": "💰 Pajak: menawi omzet setaun langkung Rp500 yuta, kena 0,5% saking langkungipun. Sebutaken kemawon omzetipun saben dinten/wulan, mangke kula etangaken.",
-        "p_lebih": "💰 Pajak: omzet kinten-kinten {s} setaun, langkung Rp4,8 miliar, dados mboten saged mawi tarif 0,5%. Mangga konsultasi dhateng KPP.",
-        "p_nol": "💰 Pajak: omzet kinten-kinten {s} setaun, taksih kirang saking Rp500 yuta, dados dereng kena pajak (Rp0).",
-        "p_kena": "💰 Pajak: omzet kinten-kinten {s} setaun → ingkang kena pajak {k} (Rp500 yuta kapisan bebas) → pajak {b} setaun.",
+        "p_belum": "Pajak: menawi omzet setaun langkung Rp500 yuta, kena 0,5% saking langkungipun. Sebutaken kemawon omzetipun saben dinten/wulan, mangke kula etangaken.",
+        "p_lebih": "Pajak: omzet kinten-kinten {s} setaun, langkung Rp4,8 miliar, dados mboten saged mawi tarif 0,5%. Mangga konsultasi dhateng KPP.",
+        "p_nol": "Pajak: omzet kinten-kinten {s} setaun, taksih kirang saking Rp500 yuta, dados dereng kena pajak (Rp0).",
+        "p_kena": "Pajak: omzet kinten-kinten {s} setaun → ingkang kena pajak {k} (Rp500 yuta kapisan bebas) → pajak {b} setaun.",
     },
     "ngoko": {
         "label": {"sudah": "wis duwe", "wajib": "wajib", "wajib_bertahap": "wajib bertahap", "cek": "kudu dicek",
                   "opsional": "pilihan", "tidak_perlu": "ora perlu"},
         "tanya_produk": ("\u2060Ben aku iso nyusun urutan izine, critakke sik yo, Juragan: dodolan apa?",
                          ["Panganan teles", "Panganan garing/bungkusan", "Ombenan", "Frozen food"]),
-        "tanya_awet": ("\u2060Oke, {produk} yo 👍 Biasane awet pirang dina, Juragan?",
+        "tanya_awet": ("\u2060Oke, {produk} yo. Biasane awet pirang dina, Juragan?",
                        ["Entek sedina", "2–6 dina", "Luwih seminggu", "Dibekukke (frozen)"]),
         "tanya_izin": ("\u2060Sip. Saiki wis duwe izin apa wae, Juragan?",
                        ["Durung duwe apa-apa", "Lagi NIB tok", "NIB karo PIRT", "NIB karo halal"]),
@@ -278,17 +281,17 @@ T = {
         "awet_basah": "kira-kira kurang seka seminggu (teles), benerke yen salah",
         "awet_habis": "langsung entek / dipangan neng panggonan", "awet_hari": "kira-kira {n} dina",
         "izin_kosong": "durung duwe", "produk_belum": "durung ngerti",
-        "r_judul": "📋 Tak cathet yo, Juragan:", "r_jualan": "Dodolan", "r_cara": "Carane adol",
-        "r_izin": "Izin sing wis ana", "r_tanya": "Bener ngono?", "chip_ya": "✅ Bener", "chip_salah": "✏️ Ana sing salah",
-        "k_judul": "🗺️ Urutan izin kanggo {produk} Juragan:",
+        "r_judul": "\u2062Tak cathet yo, Juragan:", "r_jualan": "Dodolan", "r_cara": "Carane adol",
+        "r_izin": "Izin sing wis ana", "r_tanya": "Bener ngono?", "chip_ya": "Bener", "chip_salah": "Ana sing salah",
+        "k_judul": "\u2061Urutan izin kanggo {produk}, Juragan:",
         "k_mulai": "Arep miwiti seka {nama} dhisik? Tak tuntun langkahe.",
-        "k_lengkap": "Izin wajibe wis lengkap 👏 Ana sing arep ditakokke maneh?",
+        "k_lengkap": "Izin wajibe wis lengkap. Ana sing arep ditakokke maneh?",
         "cara": {"NIB": "Carane daftar NIB", "PIRT": "Carane ngurus PIRT", "BPOM": "Carane ngurus BPOM MD", "HALAL": "Carane halal gratis"},
         "chip_lain": ["Carane halal gratis", "Aku kena pajak ora?"],
-        "p_belum": "💰 Pajak: yen omzet setaun luwih Rp500 yuta, kena 0,5% seka luwihane. Sebutke wae omzete saben dina/sasi, mengko tak etungke.",
-        "p_lebih": "💰 Pajak: omzet kira-kira {s} setaun, luwih Rp4,8 miliar, dadi ora iso nganggo tarif 0,5%. Takon KPP yo.",
-        "p_nol": "💰 Pajak: omzet kira-kira {s} setaun, isih ngisor Rp500 yuta, dadi durung kena pajak (Rp0).",
-        "p_kena": "💰 Pajak: omzet kira-kira {s} setaun → sing kena pajak {k} (Rp500 yuta kapisan bebas) → pajak {b} setaun.",
+        "p_belum": "Pajak: yen omzet setaun luwih Rp500 yuta, kena 0,5% seka luwihane. Sebutke wae omzete saben dina/sasi, mengko tak etungke.",
+        "p_lebih": "Pajak: omzet kira-kira {s} setaun, luwih Rp4,8 miliar, dadi ora iso nganggo tarif 0,5%. Takon KPP yo.",
+        "p_nol": "Pajak: omzet kira-kira {s} setaun, isih ngisor Rp500 yuta, dadi durung kena pajak (Rp0).",
+        "p_kena": "Pajak: omzet kira-kira {s} setaun → sing kena pajak {k} (Rp500 yuta kapisan bebas) → pajak {b} setaun.",
     },
 }
 
@@ -337,7 +340,7 @@ def rangkuman(p, b):
     baris.append(f"• {t['r_izin']}: {izin_t}")
     if p.get("omzet_teks"):
         baris.append(f"• Omzet: {p['omzet_teks']}")
-    baris.append(t["r_tanya"])
+    baris += ["", t["r_tanya"]]
     return "\n".join(baris), [t["chip_ya"], t["chip_salah"]]
 
 
@@ -346,9 +349,9 @@ def teks_rekomendasi(p, b, omzet_setahun, rp):
     daftar = rekomendasi(p)
     baris = [t["k_judul"].format(produk=p.get("produk") or "usaha")]
     for i, it in enumerate(daftar, 1):
-        alasan = "" if it["status"] == "sudah" else f" — {it['alasan'][b]}"
-        baris.append(f"{i}. {IKON[it['status']]} {it['nama']}: {t['label'][it['status']]}{alasan}")
-    baris.append(pajak(p, omzet_setahun, rp, b))
+        alasan = "" if it["status"] == "sudah" else f", {it['alasan'][b]}"
+        baris.append(f"{i}. {it['nama']}: {t['label'][it['status']]}{alasan}")
+    baris += ["", pajak(p, omzet_setahun, rp, b), ""]
     pertama = next((it for it in daftar if it["status"] in ("wajib", "cek")), None) or \
         next((it for it in daftar if it["status"] == "wajib_bertahap"), None)
     if pertama:
@@ -462,11 +465,11 @@ def alur(pertanyaan, riwayat, profil_awal, jawa, clients, omzet_setahun, rp, min
 
     # 1. Rangkuman sedang menunggu konfirmasi
     if _bertanda(bot_akhir, TANDA_RANGKUM):
-        if q.startswith("✅") or niat == "setuju":
+        if q.startswith("✅") or _CHIP_YA.match(q) or niat == "setuju":
             p["terkonfirmasi"] = True
             jaw, chips, sumber, daftar = teks_rekomendasi(p, b, omzet_setahun, rp)
             return keluar(jaw, chips, "rekomendasi", sumber, {"rekomendasi": daftar})
-        if q.startswith(CHIP_KOREKSI) and len(q) < 30:
+        if (q.startswith(CHIP_KOREKSI) and len(q) < 30) or _CHIP_SALAH.match(q):
             return keluar(T[b]["koreksi"], [], "koreksi")
         if niat == "koreksi" or niat == "jawab_pertanyaan_bot" or niat == "cerita_usaha":
             jaw, chips = rangkuman(p, b)

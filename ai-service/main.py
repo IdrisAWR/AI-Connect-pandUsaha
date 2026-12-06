@@ -459,7 +459,7 @@ def tanya(pertanyaan: str, riwayat=None, profil=None) -> dict:
         respon_alur, profil_alur = None, profil
     if respon_alur:
         if disensor:
-            respon_alur["jawaban"] += ("\n\n⚠️ Data pribadi tadi sudah saya sembunyikan. Nggak usah diketik di sini ya, "
+            respon_alur["jawaban"] += ("\n\nData pribadi tadi sudah saya sembunyikan. Nggak usah diketik di sini ya, "
                                        "cukup diisi langsung di situs resmi.")
         respon_alur.update({"disensor": disensor, "bahasa": "jawa" if jawa else "indonesia", "ragam": ragam,
                             "total_s": round(time.time() - t0, 2)})
