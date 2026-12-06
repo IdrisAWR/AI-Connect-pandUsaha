@@ -191,7 +191,7 @@ def rekomendasi(p):
 
     tambah("NIB", "wajib")
     if beku:
-        tambah("BPOM", "wajib")
+        tambah("BPOM", "cek")       # dasar pastinya belum terverifikasi di dokumen kita -> perlu dicek ke BBPOM
     elif awet is None:
         tambah("PIRT", "cek", "alasan_cek")
     elif awet >= 7 and not p.get("langsung_habis"):

@@ -1,6 +1,6 @@
 {
   "_tentang": "Aturan terstruktur penentu izin wajib, urutan, masa berlaku, dan pajak. Ditulis tim dari aturan resmi, BUKAN dari AI. AI hanya mengisi profil usaha; keputusan diambil dari file ini. Ubah file ini kalau aturannya berubah.",
-  "_status": "draf 6 Des 2026, menunggu validasi Risma",
+  "_status": "divalidasi Risma 6 Des 2026 09.00: NIB ok, halal ok, pajak ok; biaya PIRT & BPOM tidak tersedia di dokumen; tarif merek dari PP 30/2026 (di luar PDF), masa berlaku merek dari UU 20/2016 Pasal 35",
   "dicek": "2026-12-06",
   "izin": [
     {
@@ -15,45 +15,48 @@
         "id": "buat semua usaha dan jadi syarat izin lain, gratis lewat oss.go.id",
         "krama": "kangge sedaya usaha lan dados syarat izin sanesipun, gratis lewat oss.go.id",
         "ngoko": "kanggo kabeh usaha lan dadi syarat izin liyane, gratis lewat oss.go.id"
-      }
+      },
+      "validasi": "ok (Risma)"
     },
     {
       "id": "PIRT",
       "nama": "PIRT (SPP-IRT)",
-      "logika": "Wajib kalau pangan olahan rumahan yang dijual dalam kemasan dan awet 7 hari atau lebih di suhu ruang. Tidak perlu kalau awet kurang dari 7 hari atau langsung habis/dimakan di tempat. Tidak bisa untuk pangan beku atau yang harus disimpan dingin (pakai BPOM MD).",
-      "biaya": "Pendaftaran gratis; penyuluhan (PKP) dan cek dapur tergantung Dinkes daerah",
+      "logika": "Wajib kalau pangan olahan rumahan yang dijual dalam kemasan dan awet 7 hari atau lebih. Tidak wajib kalau umur simpan kurang dari 7 hari atau pangan siap saji (Pasal 3 ayat (3)). Pangan beku/disimpan dingin: perlu dicek ke BBPOM.",
+      "biaya": "Tidak diatur di Peraturan BPOM 4/2024 (biaya tidak tersedia); biaya penyuluhan (PKP) dan cek dapur tanyakan ke Dinkes kabupaten/kota",
       "masa_berlaku_tahun": 5,
       "masa_berlaku_teks": "5 tahun, perpanjang paling lambat 1 bulan sebelum habis",
-      "dasar": "Peraturan BPOM 4/2024",
+      "dasar": "Peraturan BPOM 4/2024 Pasal 3 ayat (3), Pasal 22-23",
       "alasan": {
         "id": "karena produknya awet 7 hari lebih dan dijual dalam kemasan",
         "krama": "amargi produkipun awet langkung saking 7 dinten lan dipunsade mawi bungkusan",
         "ngoko": "merga produke awet luwih seka 7 dina lan didol nganggo bungkusan"
       },
       "alasan_tidak_perlu": {
-        "id": "karena produknya awet kurang dari 7 hari atau langsung habis",
-        "krama": "amargi produkipun awet kirang saking 7 dinten utawi langsung telas",
-        "ngoko": "merga produke awet kurang seka 7 dina utawa langsung entek"
+        "id": "karena produknya awet kurang dari 7 hari atau termasuk pangan siap saji",
+        "krama": "amargi produkipun awet kirang saking 7 dinten utawi kalebet pangan siap saji",
+        "ngoko": "merga produke awet kurang seka 7 dina utawa kalebu pangan siap saji"
       },
       "alasan_cek": {
         "id": "wajib kalau produknya tahan 7 hari lebih",
         "krama": "wajib menawi produkipun tahan langkung saking 7 dinten",
         "ngoko": "wajib yen produke tahan luwih seka 7 dina"
-      }
+      },
+      "validasi": "biaya tidak tersedia (Risma)"
     },
     {
       "id": "BPOM",
       "nama": "Izin edar BPOM MD",
-      "logika": "Untuk pangan beku atau yang harus disimpan dingin. Tidak bisa lewat PIRT.",
-      "biaya": "Ada biaya PNBP BPOM; konsultasi dulu ke Balai Besar POM Yogyakarta",
+      "logika": "Pangan beku atau yang harus disimpan dingin biasanya tidak bisa lewat PIRT dan diarahkan ke izin edar BPOM MD. Dasar pastinya belum ada di dokumen kita, jadi statusnya 'perlu dicek' ke Balai Besar POM Yogyakarta.",
+      "biaya": "Tidak tersedia di dokumen kita; tanyakan ke Balai Besar POM Yogyakarta",
       "masa_berlaku_tahun": 5,
       "masa_berlaku_teks": "5 tahun",
-      "dasar": "Peraturan BPOM 4/2024",
+      "dasar": "Belum terverifikasi di dokumen kita (konsultasi BBPOM Yogyakarta)",
       "alasan": {
-        "id": "karena produk beku/dingin nggak bisa pakai PIRT, urus lewat e-reg.pom.go.id",
-        "krama": "amargi produk beku/asrep mboten saged mawi PIRT, dipunurus lewat e-reg.pom.go.id",
-        "ngoko": "merga produk beku/adhem ora iso nganggo PIRT, diurus lewat e-reg.pom.go.id"
-      }
+        "id": "produk beku/dingin biasanya nggak bisa lewat PIRT, pastikan dulu ke Balai Besar POM Yogyakarta (izin BPOM MD)",
+        "krama": "produk beku/asrep biasanipun mboten saged lewat PIRT, mangga dipunpastikaken rumiyin dhateng Balai Besar POM Yogyakarta (izin BPOM MD)",
+        "ngoko": "produk beku/adhem biasane ora iso lewat PIRT, pastekke dhisik neng Balai Besar POM Yogyakarta (izin BPOM MD)"
+      },
+      "validasi": "biaya tidak tersedia (Risma)"
     },
     {
       "id": "HALAL",
@@ -67,21 +70,23 @@
         "id": "paling lambat 17 Okt 2028, bisa gratis lewat self-declare",
         "krama": "paling lambat 17 Okt 2028, saged gratis lewat self-declare",
         "ngoko": "paling telat 17 Okt 2028, iso gratis lewat self-declare"
-      }
+      },
+      "validasi": "ok (Risma)"
     },
     {
       "id": "MEREK",
       "nama": "Merek",
       "logika": "Tidak wajib. Disarankan kalau sudah punya nama/logo sendiri supaya tidak dipakai orang lain.",
-      "biaya": "Rp500.000 per kelas untuk UMK (perpanjangan Rp1.000.000)",
+      "biaya": "Rp500.000 per kelas untuk UMK, perpanjangan Rp1.000.000 (tarif dari PP 30/2026, di luar PDF; UU 20/2016 Pasal 4 hanya menyebut biaya diatur PP)",
       "masa_berlaku_tahun": 10,
-      "masa_berlaku_teks": "10 tahun, bisa diperpanjang mulai 6 bulan sebelum habis",
-      "dasar": "UU 20/2016, PP 30/2026",
+      "masa_berlaku_teks": "10 tahun sejak tanggal penerimaan, perpanjangan diajukan 6 bulan sebelum berakhir (UU 20/2016 Pasal 35)",
+      "dasar": "UU 20/2016 Pasal 35 (masa berlaku), PP 30/2026 (tarif)",
       "alasan": {
         "id": "buat melindungi nama usaha, Rp500 ribu per kelas",
         "krama": "kangge ngreksa nami usaha, Rp500 ewu saben kelas",
         "ngoko": "kanggo njaga jeneng usaha, Rp500 ewu saben kelas"
-      }
+      },
+      "validasi": "nominal biaya di luar PDF (Risma)"
     }
   ],
   "pajak": {
@@ -89,6 +94,7 @@
     "bebas_setahun": 500000000,
     "tarif": 0.005,
     "batas_tarif_setahun": 4800000000,
-    "dasar": "PP 55/2022 Pasal 60 ayat (2), PP 20/2026"
+    "dasar": "PP 55/2022 Pasal 60 ayat (2), PP 20/2026",
+    "validasi": "ok (Risma)"
   }
 }
